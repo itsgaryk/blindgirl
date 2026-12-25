@@ -119,6 +119,12 @@ progress::-moz-progress-bar { background: #fff; }
 .corner > svg:not(.frame) { width: 32px; height: 32px; }
 .corner:hover { background: #2a2a2a; }
 .corner:active { background: #444; }
+/* boxes belong to the menus: while playing they are small and round, out of the way */
+body:is([data-screen=play], [data-screen=scene], [data-screen=end]) .corner { width: 48px; height: 48px; padding: 11px; border-radius: 50%; background: rgb(40 40 40 / .65); }
+body:is([data-screen=play], [data-screen=scene], [data-screen=end]) .corner:hover { background: rgb(80 80 80 / .8); }
+body:is([data-screen=play], [data-screen=scene], [data-screen=end]) #fullscreen { border-radius: 8px; }
+body:is([data-screen=play], [data-screen=scene], [data-screen=end]) .corner > .frame { display: none; }
+body:is([data-screen=play], [data-screen=scene], [data-screen=end]) .corner > svg:not(.frame) { width: auto; height: auto; }
 #back { left: max(10px, var(--left)); }
 #fullscreen { right: max(10px, var(--right)); }
 :root.full .enter, :root:not(.full) .leave { display: none; }
@@ -131,23 +137,21 @@ body.idle:not(.touch)[data-screen=play] .corner { opacity: 0; }
 
 /* playing with fingers */
 body:not(.touch) #controls, body:not([data-screen=play]) #controls { display: none; }
-#controls { position: absolute; inset: 0; pointer-events: none; font: 600 23px/1 'BlindGiRl Web', 'Courier New', monospace; }
-#controls button { position: absolute; padding: 0; border: 0; background: rgb(0 0 0 / .6); pointer-events: auto; touch-action: none; }
-#controls button.held { background: #555; }
-#controls canvas { position: relative; display: block; width: 100%; height: 100%; pointer-events: none; }
-#controls span { position: absolute; inset: auto 0 -18px; font-size: 14px; color: #bbb; }
-/* they leave room for the circle that times the singing, in the picture of the game */
-#sing { width: 106px; height: 106px; right: max(18px, var(--right)); bottom: max(18px, var(--bottom)); }
-#scream { width: 88px; height: 88px; right: max(18px, var(--right)); bottom: calc(max(18px, var(--bottom)) + 130px); }
-#swap { width: 88px; height: 88px; right: calc(max(18px, var(--right)) + 102px); bottom: calc(max(18px, var(--bottom)) + 120px); }
-/* the rooms with the staves have no screaming, and need the space beside it */
-#scream[hidden] ~ #swap { right: max(18px, var(--right)); bottom: calc(max(18px, var(--bottom)) + 116px); }
-#stick { position: absolute; width: 0; height: 0; color: #ccc; }
-#stick i { position: absolute; left: -70px; top: -70px; width: 140px; height: 140px; }
-#stick #knob { left: -28px; top: -28px; width: 56px; height: 56px; background: rgb(255 255 255 / .35); }
-#hint {
-	position: absolute; left: max(28px, var(--left)); bottom: calc(max(18px, var(--bottom)) + 24px); width: 112px; height: 112px;
-	display: grid; place-content: center; color: #aaa; font-size: 16px;
+#controls { position: absolute; inset: 0; pointer-events: none; }
+#controls button {
+	position: absolute; padding: 0; border: 2px solid rgb(255 255 255 / .55); border-radius: 50%; background: rgb(0 0 0 / .4); pointer-events: auto; touch-action: none;
 }
-#hint .frame { font-size: 23px; }
+#controls button.held { background: rgb(90 90 90 / .7); border-color: #fff; }
+#controls canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
+#controls span { position: absolute; inset: auto 0 -20px; font-size: 13px; color: #aaa; }
+#sing { width: 96px; height: 96px; right: calc(max(18px, var(--right)) + 6px); bottom: calc(max(18px, var(--bottom)) + 6px); }
+#scream { width: 64px; height: 64px; right: calc(max(18px, var(--right)) + 118px); bottom: calc(max(18px, var(--bottom)) + 14px); }
+#swap { width: 64px; height: 64px; right: calc(max(18px, var(--right)) + 22px); bottom: calc(max(18px, var(--bottom)) + 118px); }
+#stick { position: absolute; width: 0; height: 0; }
+#stick::before { content: ''; position: absolute; left: -70px; top: -70px; width: 140px; height: 140px; border: 2px solid rgb(255 255 255 / .5); border-radius: 50%; }
+#knob { position: absolute; left: -28px; top: -28px; width: 56px; height: 56px; border-radius: 50%; background: rgb(255 255 255 / .6); }
+#hint {
+	position: absolute; left: calc(max(18px, var(--left)) + 6px); bottom: calc(max(18px, var(--bottom)) + 6px); width: 120px; height: 120px;
+	display: grid; place-content: center; border: 2px dashed rgb(255 255 255 / .35); border-radius: 50%; color: #aaa; font-size: 13px;
+}
 #stick:not([hidden]) + #hint { display: none; }

@@ -192,7 +192,7 @@ addEventListener('contextmenu', e => e.preventDefault());
 // Safari zooms with two fingers whatever the page says
 addEventListener('gesturestart', e => e.preventDefault());
 
-for (const button of document.querySelectorAll('.corner, #controls button, #hint, #stick i')) frame(button);
+for (const button of document.querySelectorAll('.corner')) frame(button);
 
 let idle = 0;
 addEventListener('pointermove', e => {
