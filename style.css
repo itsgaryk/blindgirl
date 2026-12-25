@@ -5,12 +5,12 @@
 	/* 1/844 of the width of a phone, or 1/390 of its height: the boxes grow with the picture of the game */
 	--u: min(var(--width) / 844, var(--height) / 390);
 	--width: 100vw; --height: 100dvh;
-	--top: env(safe-area-inset-top); --left: env(safe-area-inset-left); --right: env(safe-area-inset-right); --bottom: env(safe-area-inset-bottom);
+	--top: var(--safe-top, 0px); --left: var(--safe-left, 0px); --right: var(--safe-right, 0px); --bottom: var(--safe-bottom, 0px);
 }
 /* An upright phone that can't be locked to landscape: the page lies on its side, with its top at the right of the screen. */
 :root.turned {
 	--width: 100dvh; --height: 100vw;
-	--top: env(safe-area-inset-right); --left: env(safe-area-inset-top); --right: env(safe-area-inset-bottom); --bottom: env(safe-area-inset-left);
+	--top: var(--safe-right, 0px); --left: var(--safe-top, 0px); --right: var(--safe-bottom, 0px); --bottom: var(--safe-left, 0px);
 }
 .turned body { position: fixed; top: 0; left: 100vw; transform: rotate(90deg); transform-origin: 0 0; }
 
@@ -111,22 +111,19 @@ progress::-moz-progress-bar { background: #fff; }
 	:root:not(.turned) #menu h2 { top: 32px; }
 }
 
-/* corners */
+/* corners: small and out of the way, but in the menus the back button is a box like the others */
 .corner {
-	position: absolute; top: max(10px, var(--top)); width: 64px; height: 64px; padding: 16px; display: grid; font-size: 23px;
-	border: 0; background: rgb(0 0 0 / .6);
+	position: absolute; top: max(10px, var(--top)); width: 48px; height: 48px; padding: 11px; display: grid;
+	border: 0; border-radius: 50%; background: rgb(40 40 40 / .65);
 }
-.corner > svg:not(.frame) { width: 32px; height: 32px; }
-.corner:hover { background: #2a2a2a; }
-.corner:active { background: #444; }
-/* boxes belong to the menus: while playing they are small and round, out of the way */
-body:is([data-screen=play], [data-screen=scene], [data-screen=end]) .corner { width: 48px; height: 48px; padding: 11px; border-radius: 50%; background: rgb(40 40 40 / .65); }
-body:is([data-screen=play], [data-screen=scene], [data-screen=end]) .corner:hover { background: rgb(80 80 80 / .8); }
-body:is([data-screen=play], [data-screen=scene], [data-screen=end]) #fullscreen { border-radius: 8px; }
-body:is([data-screen=play], [data-screen=scene], [data-screen=end]) .corner > .frame { display: none; }
-body:is([data-screen=play], [data-screen=scene], [data-screen=end]) .corner > svg:not(.frame) { width: auto; height: auto; }
+.corner:hover { background: rgb(80 80 80 / .8); }
+.corner > .frame { display: none; }
 #back { left: max(10px, var(--left)); }
-#fullscreen { right: max(10px, var(--right)); }
+#fullscreen { right: max(10px, var(--right)); border-radius: 8px; }
+[data-screen=menu] #back { width: 64px; height: 64px; padding: 16px; border-radius: 0; background: rgb(0 0 0 / .6); font-size: 23px; }
+[data-screen=menu] #back:hover { background: #2a2a2a; }
+[data-screen=menu] #back:active { background: #444; }
+[data-screen=menu] #back > .frame { display: inline; }
 :root.full .enter, :root:not(.full) .leave { display: none; }
 body[data-screen=play] .arrow, body:not([data-screen=play]) .pause { display: none; }
 body:is([data-screen=choose], [data-screen=loading], [data-screen=scene]) #back { display: none; }

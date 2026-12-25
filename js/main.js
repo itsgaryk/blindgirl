@@ -14,6 +14,8 @@ const message = document.getElementById('message');
 const bar = document.getElementById('bar');
 const back = document.getElementById('back');
 const fullscreen = document.getElementById('fullscreen');
+/** index.html, around this page. It stays when this page loads again, so it is what fills the screen. */
+const outer = window.parent;
 const parameters = new URLSearchParams(location.search);
 
 /** The games draw 1280x720, scaled up to the canvas. */
@@ -100,9 +102,9 @@ function showScreen(name, canScream, canSwap) {
 	canvas.style.cursor = '';
 }
 
-/** Back to the choice between the games. The program can't be started twice, so the page loads again. */
+/** Back to the choice between the games. The program can't be started twice, so this page loads again, inside the outer one. */
 function leave() {
-	location.assign(location.pathname);
+	location.replace(location.pathname);
 }
 
 for (const button of document.querySelectorAll('[data-game]')) button.addEventListener('click', () => {
@@ -192,7 +194,7 @@ addEventListener('contextmenu', e => e.preventDefault());
 // Safari zooms with two fingers whatever the page says
 addEventListener('gesturestart', e => e.preventDefault());
 
-for (const button of document.querySelectorAll('.corner')) frame(button);
+frame(back);
 
 let idle = 0;
 addEventListener('pointermove', e => {
@@ -213,30 +215,31 @@ back.addEventListener('click', () => {
 // turning the page. An iPhone has neither that lock nor full screen for pages, so there it only turns the page.
 
 const upright = matchMedia('(orientation: portrait)');
-/** Turn the page for as long as the phone is upright. */
-let turning = false;
+/** Turn the page for as long as the phone is upright. The outer page remembers it. */
+outer.turning ??= false;
 
 const isTurned = () => root.classList.contains('turned');
-const isFull = () => !!(document.fullscreenElement ?? document.webkitFullscreenElement);
+const isFull = () => !!(outer.document.fullscreenElement ?? outer.document.webkitFullscreenElement);
 
 function updateScreen() {
-	const turned = turning && upright.matches;
+	const turned = outer.turning && upright.matches;
 	const full = turned || isFull();
 	root.classList.toggle('turned', turned);
 	root.classList.toggle('full', full);
 	fullscreen.title = fullscreen.ariaLabel = full ? 'Leave full screen' : 'Full screen';
-	fullscreen.hidden = !full && !(document.fullscreenEnabled || document.webkitFullscreenEnabled || (isPhone && upright.matches));
+	fullscreen.hidden = !full && !(outer.document.fullscreenEnabled || outer.document.webkitFullscreenEnabled || (isPhone && upright.matches));
 	resize();
 }
 
 async function enterFullScreen() {
 	const turn = isPhone && upright.matches;
 	try {
-		await (root.requestFullscreen ?? root.webkitRequestFullscreen).call(root);
-		if (turn) await screen.orientation.lock('landscape');
+		const whole = outer.document.documentElement;
+		await (whole.requestFullscreen ?? whole.webkitRequestFullscreen).call(whole);
+		if (turn) await outer.screen.orientation.lock('landscape');
 	} catch (error) {
 		console.warn('No full screen or no landscape lock:', error);
-		turning = turn;
+		outer.turning = turn;
 		updateScreen();
 	}
 }
@@ -244,14 +247,26 @@ async function enterFullScreen() {
 fullscreen.addEventListener('click', () => {
 	fullscreen.blur(); // or Space would press the button again
 	audio.unlock();
-	if (isFull()) (document.exitFullscreen ?? document.webkitExitFullscreen).call(document); // this ends the lock too
-	else if (isTurned()) { turning = false; updateScreen(); } else enterFullScreen();
+	if (isFull()) (outer.document.exitFullscreen ?? outer.document.webkitExitFullscreen).call(outer.document); // this ends the lock too
+	else if (isTurned()) { outer.turning = false; updateScreen(); } else enterFullScreen();
 });
-for (const type of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(type, () => {
+const listening = new AbortController();
+for (const type of ['fullscreenchange', 'webkitfullscreenchange']) outer.document.addEventListener(type, () => {
 	ignoreEscape();
-	if (!isFull()) { turning = false; pause(); }
+	if (!isFull()) { outer.turning = false; pause(); }
 	updateScreen();
-});
+}, { signal: listening.signal });
+addEventListener('pagehide', e => { if (!e.persisted) listening.abort(); });
+
+/** Only the outer page knows how far the notch and the corners of a phone reach in. */
+function updateEdges() {
+	const edges = outer.getComputedStyle(outer.document.documentElement);
+	for (const side of ['top', 'left', 'right', 'bottom']) root.style.setProperty(`--safe-${side}`, edges.getPropertyValue(`--safe-${side}`) || '0px');
+}
+addEventListener('resize', updateEdges);
+updateEdges();
+window.focus(); // or the outer page gets the keys
+
 upright.addEventListener('change', updateScreen);
 updateScreen();
 

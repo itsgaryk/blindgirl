@@ -12,39 +12,24 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="style.css">
+<style>
+	:root {
+		--safe-top: env(safe-area-inset-top); --safe-left: env(safe-area-inset-left); --safe-right: env(safe-area-inset-right); --safe-bottom: env(safe-area-inset-bottom);
+		background: #000; overflow: hidden;
+	}
+	body { margin: 0; }
+	iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+</style>
 </head>
-<body data-screen="choose">
-<canvas id="canvas" width="1280" height="720"></canvas>
-
-<main id="choose">
-	<h1>Choose a game</h1>
-	<div id="games">
-		<button type="button" data-game="1"><img src="art/1.webp" alt="" width="1280" height="720"><span class="title"><b>B</b>lind<i>G</i>i<u>R</u>l</span></button>
-		<button type="button" data-game="2"><img src="art/2.webp" alt="" width="1280" height="720"><span class="title"><b>B</b>lind<i>G</i>i<u>R</u>l2</span></button>
-	</div>
-	<p>Best with headphones or speakers. The sound is part of the game.</p>
-	<p><a href="licences.txt">Licences</a></p>
-</main>
-
-<div id="loading" role="status" hidden><span id="message">Loading</span><progress id="bar" max="1" value="0"></progress></div>
-
-<div id="controls">
-	<div id="stick" hidden><div id="knob"></div></div>
-	<div id="hint">move here</div>
-	<button type="button" id="scream" aria-label="Hold to scream"><canvas width="192" height="192"></canvas><span>hold</span></button>
-	<button type="button" id="swap" aria-label="Switch character"><canvas width="192" height="192"></canvas></button>
-	<button type="button" id="sing" aria-label="Sing"><canvas width="192" height="192"></canvas></button>
-</div>
-
-<section id="menu" hidden><h2></h2><p></p><div></div></section>
-
-<button type="button" id="back" class="corner" aria-label="Menu or back">
-	<svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M8 5v14M16 5v14"/><path class="arrow" d="M14 5l-7 7 7 7M7 12h13"/></svg>
-</button>
-<button type="button" id="fullscreen" class="corner" aria-label="Full screen" title="Full screen" hidden>
-	<svg viewBox="0 0 24 24" aria-hidden="true"><path class="enter" d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/><path class="leave" d="M9 3v6H3M21 9h-6V3M15 21v-6h6M3 15h6v6"/></svg>
-</button>
-<script type="module" src="js/main.js"></script>
+<body>
+<!-- The games are in a page of their own. It loads again for another game, and this one keeps full screen and landscape. -->
+<script>
+	const page = document.createElement('iframe');
+	page.title = 'BlindGiRl';
+	page.allow = 'autoplay; fullscreen; gamepad';
+	page.src = 'game.html' + location.search;
+	document.body.append(page);
+	addEventListener('focus', () => page.contentWindow.focus());
+</script>
 </body>
 </html>
