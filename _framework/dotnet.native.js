@@ -813,6 +813,9 @@ function createWasm() {
 // include: runtime_debug.js
 // end include: runtime_debug.js
 // === Body ===
+
+function uploadArt(number) { const picture = globalThis.decodedArt.get(number); globalThis.decodedArt.delete(number); GLctx.texImage2D(GLctx.TEXTURE_2D, 0, GLctx.RGBA8, GLctx.RGBA, GLctx.UNSIGNED_BYTE, picture); picture.close(); }
+
 // end include: preamble.js
 
 
@@ -6921,7 +6924,9 @@ var wasmImports = {
   /** @export */
   schedule_background_exec: _schedule_background_exec,
   /** @export */
-  strftime: _strftime
+  strftime: _strftime,
+  /** @export */
+  uploadArt: uploadArt
 };
 var wasmExports = createWasm();
 var ___wasm_call_ctors = () => (___wasm_call_ctors = wasmExports['__wasm_call_ctors'])();
@@ -7129,7 +7134,8 @@ var ___trap = () => (___trap = wasmExports['__trap'])();
 var stackSave = Module['stackSave'] = () => (stackSave = Module['stackSave'] = wasmExports['stackSave'])();
 var stackRestore = Module['stackRestore'] = (a0) => (stackRestore = Module['stackRestore'] = wasmExports['stackRestore'])(a0);
 var stackAlloc = Module['stackAlloc'] = (a0) => (stackAlloc = Module['stackAlloc'] = wasmExports['stackAlloc'])(a0);
-
+var ___start_em_js = Module['___start_em_js'] = 2352732;
+var ___stop_em_js = Module['___stop_em_js'] = 2352952;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===

@@ -1,4 +1,5 @@
 // The page around the games: choosing one, loading and starting it, the frame loop, mouse and touch, full screen.
+import * as art from './art.js';
 import * as audio from './audio.js';
 import * as saves from './saves.js';
 import { frame } from './boxes.js';
@@ -71,7 +72,7 @@ async function start(id) {
 		const runtime = await dotnet.withModuleConfig({
 			onDownloadResourceProgress: (loaded, total) => show('program', total ? loaded / total : 0)
 		}).create();
-		runtime.setModuleImports('page', { audio, saves, prompts: { draw }, screen: { show: showScreen, showMenu, showSong, rumble, leave } });
+		runtime.setModuleImports('page', { art, audio, saves, prompts: { draw }, screen: { show: showScreen, showMenu, showSong, rumble, leave } });
 		const program = (await runtime.getAssemblyExports(PROGRAMS[id])).BlindGirlPort.Program;
 		const pack = await files;
 		menu.game = program;
@@ -118,8 +119,54 @@ for (const button of document.querySelectorAll('[data-game]')) button.addEventLi
 
 let nextFrame = 0;
 
+/** The most canvas pixels for each of the 1280x720: 4K, or less on a device that is too slow for it, see watchSpeed */
+const MOST_DETAIL = 3;
+const LEAST_DETAIL = isPhone ? 1 : 1.5;
+let detail = MOST_DETAIL;
+
+/** Milliseconds over which watchSpeed counts pictures */
+const WATCHED = 1500;
+const SLOW = 45;
+let isWatching = true;
+let slowTimes = 0;
+let firstSpeed = 0;
+let lastPicture = 0;
+let watched = 0;
+let pictures = 0;
+
+/** Lowers the resolution in steps while there are fewer than 45 pictures a second, twice in a row. */
+function watchSpeed(now) {
+	const time = now - lastPicture;
+	lastPicture = now;
+	if (!isWatching) return;
+	// the first pictures of a room are slow on any device, and longer breaks are loading, or another tab
+	if (time > 1000 || !loading.hidden) {
+		watched = pictures = 0;
+		return;
+	}
+	watched += time;
+	pictures++;
+	if (watched < WATCHED) return;
+	const speed = pictures * 1000 / watched;
+	watched = pictures = 0;
+	const scale = Math.min(detail, pictureScale());
+	slowTimes = speed < SLOW ? slowTimes + 1 : 0;
+	if (slowTimes >= 2 && scale > LEAST_DETAIL) {
+		slowTimes = 0;
+		firstSpeed ||= speed;
+		detail = Math.max(LEAST_DETAIL, scale * 0.8);
+		resize();
+	} else if (firstSpeed && scale <= LEAST_DETAIL) {
+		// a browser that saves power shows 30 pictures a second at any resolution
+		if (speed < firstSpeed * 1.1) detail = MOST_DETAIL;
+		isWatching = false;
+		resize();
+	}
+}
+
 /** 60 a second on any screen, as parts of the games count frames. */
 function nextPicture(now) {
+	watchSpeed(now);
 	if (now >= nextFrame - 2) {
 		nextFrame = Math.max(nextFrame + FRAME, now - FRAME);
 		const [first, second] = read();
@@ -133,12 +180,15 @@ function nextPicture(now) {
 	requestAnimationFrame(nextPicture);
 }
 
+/** Pixels of the screen for each of the 1280x720 */
+function pictureScale() {
+	return Math.min(canvas.clientWidth / WIDTH, canvas.clientHeight / HEIGHT) * devicePixelRatio;
+}
+
 function resize() {
 	const { clientWidth, clientHeight } = canvas;
 	if (!clientWidth || !clientHeight) return;
-	const fit = Math.min(clientWidth / WIDTH, clientHeight / HEIGHT) * devicePixelRatio;
-	const most = isPhone ? 1 : 1.5;
-	const scale = devicePixelRatio * Math.min(1, most / fit);
+	const scale = devicePixelRatio * Math.min(1, detail / pictureScale());
 	const width = Math.round(clientWidth * scale);
 	const height = Math.round(clientHeight * scale);
 	if (canvas.width !== width || canvas.height !== height) {
