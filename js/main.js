@@ -1,6 +1,8 @@
 // The page around the games: choosing one, loading and starting it, the frame loop, mouse and touch, full screen.
 import * as art from './art.js';
 import * as audio from './audio.js';
+import * as consent from './consent.js';
+import * as files from './files.js';
 import * as saves from './saves.js';
 import { frame } from './boxes.js';
 import menu, { showMenu } from './menu.js';
@@ -14,6 +16,7 @@ const canvas = document.getElementById('canvas');
 const loading = document.getElementById('loading');
 const message = document.getElementById('message');
 const bar = document.getElementById('bar');
+const cancel = document.getElementById('cancel');
 const back = document.getElementById('back');
 const fullscreen = document.getElementById('fullscreen');
 /** index.html, around this page. It stays when this page loads again, so it is what fills the screen. */
@@ -37,44 +40,69 @@ let game = null;
 
 input.onUse = audio.unlock;
 
-async function download(url, onProgress) {
-	const response = await fetch(url);
-	if (!response.ok) throw new Error(`${url}: ${response.status}`);
-	// the length is that of a compressed transfer, so a compressed one shows no exact progress
-	const total = Number(response.headers.get('Content-Length')) || 0;
-	const chunks = [];
-	let loaded = 0;
-	for (const reader = response.body.getReader();;) {
-		const { done, value } = await reader.read();
-		if (done) break;
-		chunks.push(value);
-		loaded += value.length;
-		onProgress(total ? Math.min(1, loaded / total) : 0);
+let isChoosing = false;
+
+/** Starts a game, once its files are on the device. */
+async function choose(id, isByKey) {
+	if (isChoosing) return;
+	isChoosing = true;
+	try {
+		const missing = await files.check(id);
+		if (missing.files.length && !await consent.ask(PROGRAMS[id], missing, isByKey)) return;
+		audio.unlock();
+		setScreen('loading', false, false);
+		loading.hidden = false;
+		if (missing.files.length && !await download(missing)) {
+			loading.hidden = true;
+			setScreen('choose', false, false);
+			return;
+		}
+	} catch (error) {
+		fail('The download stopped. Check your connection and try again. What has arrived is kept.', error);
+		cancel.textContent = 'back';
+		cancel.onclick = () => location.reload();
+		cancel.hidden = false;
+		return;
+	} finally {
+		isChoosing = false;
 	}
-	const file = new Uint8Array(loaded);
-	let at = 0;
-	for (const chunk of chunks) { file.set(chunk, at); at += chunk.length; }
-	return file;
+	await start(id);
+}
+
+/** Returns false if the player stops it. */
+async function download({ files: missing, size }) {
+	const stopping = new AbortController();
+	const show = loaded => {
+		bar.value = loaded / size;
+		message.textContent = `Downloading ${(loaded / 1e6).toFixed(1)} of ${consent.megabytes(size)} MB`;
+	};
+	show(0);
+	cancel.hidden = false;
+	cancel.onclick = () => stopping.abort();
+	try {
+		await files.download(missing, show, stopping.signal);
+		return true;
+	} catch (error) {
+		// the others need not go on after one has failed
+		const isStopped = stopping.signal.aborted;
+		stopping.abort();
+		if (isStopped) return false;
+		throw error;
+	} finally {
+		cancel.hidden = true;
+	}
 }
 
 async function start(id) {
-	setScreen('loading', false, false);
-	loading.hidden = false;
-	const parts = { program: 0, files: 0 };
-	const show = (part, value) => {
-		parts[part] = Math.max(parts[part], value);
-		bar.value = (parts.program + parts.files) / 2;
-	};
+	message.textContent = 'Starting';
+	bar.removeAttribute('value');
 	try {
 		saves.setGame(id);
-		const files = download(new URL(`../games/${id}.pack`, import.meta.url), value => show('files', value));
-		const { dotnet } = await import('../_framework/dotnet.js');
-		const runtime = await dotnet.withModuleConfig({
-			onDownloadResourceProgress: (loaded, total) => show('program', total ? loaded / total : 0)
-		}).create();
+		const { dotnet } = await import(files.findCode('dotnet.js'));
+		const runtime = await dotnet.withResourceLoader((type, name) => files.findCode(name)).create();
 		runtime.setModuleImports('page', { art, audio, saves, prompts: { draw }, screen: { show: showScreen, showMenu, showSong, rumble, leave } });
 		const program = (await runtime.getAssemblyExports(PROGRAMS[id])).BlindGirlPort.Program;
-		const pack = await files;
+		const pack = await files.readPack(id);
 		menu.game = program;
 		await runtime.runMain();
 		resize();
@@ -109,10 +137,10 @@ function leave() {
 	location.replace(location.pathname);
 }
 
-for (const button of document.querySelectorAll('[data-game]')) button.addEventListener('click', () => {
+for (const button of document.querySelectorAll('[data-game]')) button.addEventListener('click', e => {
 	button.blur();
 	audio.unlock();
-	start(button.dataset.game);
+	choose(button.dataset.game, e.detail === 0);
 });
 
 // ---- frames ----
@@ -322,4 +350,4 @@ upright.addEventListener('change', updateScreen);
 updateScreen();
 
 // a link can name the game
-if (['1', '2'].includes(parameters.get('game'))) start(parameters.get('game'));
+if (['1', '2'].includes(parameters.get('game'))) choose(parameters.get('game'), false);

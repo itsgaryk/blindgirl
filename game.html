@@ -20,7 +20,14 @@
 	<p><a href="licences.txt">Licences</a></p>
 </main>
 
-<div id="loading" role="status" hidden><span id="message">Loading</span><progress id="bar" max="1" value="0"></progress></div>
+<div id="loading" role="status" hidden><span id="message">Loading</span><progress id="bar" max="1" value="0"></progress><button type="button" id="cancel" hidden>cancel</button></div>
+
+<section id="download" role="dialog" aria-modal="true" aria-labelledby="question" hidden>
+	<h2 id="question"></h2>
+	<p></p>
+	<p></p>
+	<div><button type="button">download</button><button type="button">not now</button></div>
+</section>
 
 <div id="controls">
 	<div id="stick" hidden><div id="knob"></div></div>

@@ -57,6 +57,27 @@ progress::-webkit-progress-bar { background: #333; }
 progress::-webkit-progress-value { background: #fff; }
 progress::-moz-progress-bar { background: #fff; }
 
+#cancel { justify-self: center; min-width: 140px; min-height: 52px; border: 2px solid #999; background: #000; }
+#cancel:is(:hover, :focus-visible) { border-color: #fff; outline: none; }
+
+/* before a download, as the questions of the games */
+#download {
+	position: absolute; inset: 0; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: calc(16 * var(--u)); overflow: auto;
+	padding: max(16px, var(--top)) max(16px, var(--right)) max(16px, var(--bottom)) max(16px, var(--left));
+	font: 600 calc(20 * var(--u)) / 1.35 'BlindGiRl Web', 'Courier New', monospace; text-align: center;
+}
+#download :is(h2, p) { margin: 0; max-width: calc(640 * var(--u)); }
+#download h2 { font: inherit; font-size: calc(27 * var(--u)); }
+#download p + p { color: #bbb; }
+#download div { display: grid; grid-template-columns: 1fr 1fr; gap: calc(14 * var(--u)); width: calc(520 * var(--u)); margin-top: calc(10 * var(--u)); }
+#download button { position: relative; height: calc(84 * var(--u)); border: 0; outline: none; background: #000; font-size: calc(23 * var(--u)); }
+#download button:active { background: #444; }
+@media (hover: hover) { #download button:hover { background: #2a2a2a; } }
+/* chosen with keys: a thick double frame, as in the menus */
+#download button:focus-visible .frame { color: #5f6; }
+#download button:focus-visible .frame path { stroke-width: .17em; }
+#download button:focus-visible .frame path:nth-child(3) { display: inline; stroke-width: .09em; }
+
 /* hand-drawn boxes, see js/boxes.js */
 .frame { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .frame path { stroke-width: .1em; }
@@ -102,6 +123,8 @@ progress::-moz-progress-bar { background: #fff; }
 
 @media (orientation: portrait) {
 	:root:not(.turned) { --u: min(var(--width) / 460, var(--height) / 700); }
+	:root:not(.turned) #download div { grid-template-columns: 1fr; width: calc(400 * var(--u)); }
+	:root:not(.turned) #download :is(h2, p) { max-width: calc(410 * var(--u)); }
 	:root:not(.turned) #menu > div { top: 50%; width: calc(400 * var(--u)); transform: translate(-50%, -50%); }
 	:root:not(.turned) #menu:not([data-kind=options]) > div { grid-template-columns: 1fr; }
 	:root:not(.turned) #menu:not([data-kind=options]) button { height: calc(84 * var(--u)); }
