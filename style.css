@@ -1,0 +1,90 @@
+:root {
+	--width: 100vw; --height: 100dvh;
+	--top: env(safe-area-inset-top); --left: env(safe-area-inset-left); --right: env(safe-area-inset-right); --bottom: env(safe-area-inset-bottom);
+}
+/* An upright phone that can't be locked to landscape: the page lies on its side, with its top at the right of the screen. */
+:root.turned {
+	--width: 100dvh; --height: 100vw;
+	--top: env(safe-area-inset-right); --left: env(safe-area-inset-top); --right: env(safe-area-inset-bottom); --bottom: env(safe-area-inset-left);
+}
+.turned body { position: fixed; top: 0; left: 100vw; transform: rotate(90deg); transform-origin: 0 0; }
+
+* { box-sizing: border-box; }
+html { height: 100%; background: #000; overflow: hidden; }
+body {
+	position: relative; width: var(--width); height: var(--height); margin: 0; overflow: hidden;
+	color: #fff; font: 16px/1.4 system-ui, sans-serif;
+	touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; }
+svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+#canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* choosing a game */
+#choose {
+	position: absolute; inset: 0; overflow: auto; scrollbar-width: none; touch-action: pan-y; background: #000;
+	display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: min(4vh, 32px);
+	padding: max(16px, var(--top)) max(16px, var(--right)) max(16px, var(--bottom)) max(16px, var(--left)); text-align: center;
+}
+body:not([data-screen=choose]) #choose { display: none; }
+h1, .title, #choose p, #loading { font-family: "Courier New", Courier, monospace; } /* as in the games */
+h1 { margin: 0; font-size: clamp(20px, 5vh, 36px); font-weight: 500; }
+#choose p { margin: 0; color: #999; font-size: clamp(13px, 2.6vh, 16px); }
+#choose a { color: inherit; }
+#games { display: flex; flex-wrap: wrap; justify-content: center; gap: min(3vw, 32px); width: 100%; }
+#games button {
+	position: relative; padding: 0; overflow: hidden; background: #000; border: 2px solid #666; border-radius: 14px;
+	width: min(560px, 46%, 92vh); transition: border-color .15s, transform .15s;
+}
+#games button:is(:hover, :focus-visible) { border-color: #fff; outline: none; transform: scale(1.02); }
+#games img { display: block; width: 100%; height: auto; }
+.title { position: absolute; left: 8%; top: 38%; font-size: clamp(22px, 3.6vw, 46px); font-weight: 600; letter-spacing: .02em; }
+.title b { color: #46f; } .title i { color: #3d4; font-style: normal; } .title u { color: #f33; text-decoration: none; }
+@media (max-aspect-ratio: 4/5) {
+	:root:not(.turned) #games button { width: min(560px, 100%, 62vh); }
+	:root:not(.turned) .title { font-size: clamp(26px, 8vw, 46px); }
+}
+
+#loading { position: absolute; left: 50%; bottom: max(12%, 40px); transform: translateX(-50%); width: min(80%, 320px); display: grid; gap: 12px; text-align: center; }
+progress { appearance: none; -webkit-appearance: none; width: 100%; height: 6px; border: 0; border-radius: 3px; overflow: hidden; background: #333; }
+progress::-webkit-progress-bar { background: #333; }
+progress::-webkit-progress-value { background: #fff; }
+progress::-moz-progress-bar { background: #fff; }
+
+/* corners */
+.corner {
+	position: absolute; top: max(10px, var(--top)); width: 48px; height: 48px; padding: 11px; display: grid;
+	border: 0; border-radius: 50%; background: rgb(40 40 40 / .65);
+}
+.corner:hover { background: rgb(80 80 80 / .8); }
+#back { left: max(10px, var(--left)); }
+#fullscreen { right: max(10px, var(--right)); border-radius: 8px; }
+:root.full .enter, :root:not(.full) .leave { display: none; }
+body[data-screen=play] .arrow, body:not([data-screen=play]) .pause { display: none; }
+body:is([data-screen=choose], [data-screen=loading], [data-screen=scene]) #back { display: none; }
+/* the mouse rests: only the game is left to see */
+body.idle:not(.touch) { cursor: none; }
+body.idle:not(.touch)[data-screen=play] .corner { opacity: 0; }
+.corner { transition: opacity .4s; }
+
+/* playing with fingers */
+body:not(.touch) #controls, body:not([data-screen=play]) #controls { display: none; }
+#controls { position: absolute; inset: 0; pointer-events: none; }
+#controls button {
+	position: absolute; padding: 0; border: 2px solid rgb(255 255 255 / .55); border-radius: 50%; background: rgb(0 0 0 / .4); pointer-events: auto; touch-action: none;
+}
+#controls button.held { background: rgb(90 90 90 / .7); border-color: #fff; }
+#controls canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
+#controls span { position: absolute; inset: auto 0 -20px; font-size: 13px; color: #aaa; }
+#sing { width: 96px; height: 96px; right: calc(max(18px, var(--right)) + 6px); bottom: calc(max(18px, var(--bottom)) + 6px); }
+#scream { width: 64px; height: 64px; right: calc(max(18px, var(--right)) + 118px); bottom: calc(max(18px, var(--bottom)) + 14px); }
+#swap { width: 64px; height: 64px; right: calc(max(18px, var(--right)) + 22px); bottom: calc(max(18px, var(--bottom)) + 118px); }
+#stick { position: absolute; width: 0; height: 0; }
+#stick::before { content: ''; position: absolute; left: -70px; top: -70px; width: 140px; height: 140px; border: 2px solid rgb(255 255 255 / .5); border-radius: 50%; }
+#knob { position: absolute; left: -28px; top: -28px; width: 56px; height: 56px; border-radius: 50%; background: rgb(255 255 255 / .6); }
+#hint {
+	position: absolute; left: calc(max(18px, var(--left)) + 6px); bottom: calc(max(18px, var(--bottom)) + 6px); width: 120px; height: 120px;
+	display: grid; place-content: center; border: 2px dashed rgb(255 255 255 / .35); border-radius: 50%; color: #aaa; font-size: 13px;
+}
+#stick:not([hidden]) + #hint { display: none; }

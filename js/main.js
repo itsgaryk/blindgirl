@@ -1,0 +1,246 @@
+// The page around the games: choosing one, loading and starting it, the frame loop, mouse and touch, full screen.
+import * as audio from './audio.js';
+import * as saves from './saves.js';
+import { draw } from './prompts.js';
+import input, { endStick, escape, ignoreEscape, isStick, moveStick, pause, read, rumble, setScreen, startStick, useMouse, useTouch } from './input.js';
+
+const root = document.documentElement;
+const { body } = document;
+const canvas = document.getElementById('canvas');
+const loading = document.getElementById('loading');
+const message = document.getElementById('message');
+const bar = document.getElementById('bar');
+const back = document.getElementById('back');
+const fullscreen = document.getElementById('fullscreen');
+const parameters = new URLSearchParams(location.search);
+
+/** The games draw 1280x720, scaled up to the canvas. */
+const WIDTH = 1280;
+const HEIGHT = 720;
+const FRAME = 1000 / 60;
+
+const isPhone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
+
+/** What the program of the game offers (Program.cs) */
+let game = null;
+
+// ---- loading and starting ----
+
+input.onUse = audio.unlock;
+
+async function download(url, onProgress) {
+	const response = await fetch(url);
+	if (!response.ok) throw new Error(`${url}: ${response.status}`);
+	// the length is that of a compressed transfer, so a compressed one shows no exact progress
+	const total = Number(response.headers.get('Content-Length')) || 0;
+	const chunks = [];
+	let loaded = 0;
+	for (const reader = response.body.getReader();;) {
+		const { done, value } = await reader.read();
+		if (done) break;
+		chunks.push(value);
+		loaded += value.length;
+		onProgress(total ? Math.min(1, loaded / total) : 0);
+	}
+	const file = new Uint8Array(loaded);
+	let at = 0;
+	for (const chunk of chunks) { file.set(chunk, at); at += chunk.length; }
+	return file;
+}
+
+async function start(id) {
+	setScreen('loading', false, false);
+	loading.hidden = false;
+	const parts = { program: 0, files: 0 };
+	const show = (part, value) => {
+		parts[part] = Math.max(parts[part], value);
+		bar.value = (parts.program + parts.files) / 2;
+	};
+	try {
+		saves.setGame(id);
+		const files = download(new URL(`../${id}/game.pack`, import.meta.url), value => show('files', value));
+		const { dotnet } = await import(`../${id}/_framework/dotnet.js`);
+		const runtime = await dotnet.withModuleConfig({
+			onDownloadResourceProgress: (loaded, total) => show('program', total ? loaded / total : 0)
+		}).create();
+		runtime.setModuleImports('page', { audio, saves, prompts: { draw }, screen: { show: showScreen, rumble, leave } });
+		const program = (await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName)).BlindGirlPort.Program;
+		const pack = await files;
+		await runtime.runMain();
+		resize();
+		program.Start(pack, parameters.get('level') ?? '', Number(parameters.get('notes')) || 0);
+		game = program;
+		window.game = game;
+		await audio.ready();
+		input.isActive = true;
+		requestAnimationFrame(now => { nextFrame = now; frame(now); });
+	} catch (error) {
+		fail('The game could not be loaded. Check your connection and reload the page.', error);
+	}
+}
+
+function fail(text, error) {
+	console.error(error);
+	audio.hide(true);
+	message.textContent = text;
+	bar.hidden = true;
+	loading.hidden = false;
+}
+
+/** The game shows another kind of screen. */
+function showScreen(name, canScream, canSwap) {
+	setScreen(name, canScream, canSwap);
+	if (name !== 'loading') loading.hidden = true;
+	canvas.style.cursor = '';
+}
+
+/** Back to the choice between the games. The program can't be started twice, so the page loads again. */
+function leave() {
+	location.assign(location.pathname);
+}
+
+for (const button of document.querySelectorAll('[data-game]')) button.addEventListener('click', () => {
+	button.blur();
+	audio.unlock();
+	start(button.dataset.game);
+});
+
+// ---- frames ----
+
+let nextFrame = 0;
+
+/** 60 a second on any screen, as parts of the games count frames. */
+function frame(now) {
+	if (now >= nextFrame - 2) {
+		nextFrame = Math.max(nextFrame + FRAME, now - FRAME);
+		const [first, second] = read();
+		try {
+			game.Frame(input.mode, first.buttons, first.x, first.y, !!second, second?.buttons ?? 0, second?.x ?? 0, second?.y ?? 0);
+		} catch (error) {
+			fail('The game stopped because of an error. Reload the page to start again.', error);
+			return;
+		}
+	}
+	requestAnimationFrame(frame);
+}
+
+function resize() {
+	const { clientWidth, clientHeight } = canvas;
+	if (!clientWidth || !clientHeight) return;
+	const fit = Math.min(clientWidth / WIDTH, clientHeight / HEIGHT) * devicePixelRatio;
+	const most = isPhone ? 1 : 1.5;
+	const scale = devicePixelRatio * Math.min(1, most / fit);
+	const width = Math.round(clientWidth * scale);
+	const height = Math.round(clientHeight * scale);
+	if (canvas.width !== width || canvas.height !== height) {
+		canvas.width = width;
+		canvas.height = height;
+	}
+}
+addEventListener('resize', resize);
+
+document.addEventListener('visibilitychange', () => {
+	audio.hide(document.hidden);
+	if (document.hidden) pause();
+});
+
+// ---- mouse and touch ----
+
+/** The place on the page, which may be turned */
+function onPage(e) {
+	return isTurned() ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY];
+}
+
+/** The place on the 1280x720 picture, which has bars around it on other shapes of screen */
+function onPicture(e) {
+	const [x, y] = onPage(e);
+	const { clientWidth, clientHeight } = canvas;
+	const scale = Math.min(clientWidth / WIDTH, clientHeight / HEIGHT);
+	return [Math.round((x - clientWidth / 2) / scale + WIDTH / 2), Math.round((y - clientHeight / 2) / scale + HEIGHT / 2)];
+}
+
+canvas.addEventListener('pointerdown', e => {
+	if (!input.isActive || e.button > 0) return;
+	if (e.pointerType === 'mouse') useMouse(); else useTouch();
+	const [x, y] = onPage(e);
+	if (body.dataset.screen === 'play') {
+		if (e.pointerType !== 'mouse' && x < canvas.clientWidth / 2) {
+			canvas.setPointerCapture(e.pointerId);
+			startStick(e.pointerId, x, y);
+		}
+		return;
+	}
+	game.Point(...onPicture(e), true);
+});
+canvas.addEventListener('pointermove', e => {
+	if (!input.isActive) return;
+	if (isStick(e.pointerId)) moveStick(e.pointerId, ...onPage(e));
+	else if (e.pointerType === 'mouse' && body.dataset.screen !== 'play') canvas.style.cursor = game.Point(...onPicture(e), false) ? 'pointer' : '';
+});
+for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, e => endStick(e.pointerId));
+addEventListener('contextmenu', e => e.preventDefault());
+// Safari zooms with two fingers whatever the page says
+addEventListener('gesturestart', e => e.preventDefault());
+
+let idle = 0;
+addEventListener('pointermove', () => {
+	body.classList.remove('idle');
+	clearTimeout(idle);
+	idle = setTimeout(() => body.classList.add('idle'), 2500);
+});
+
+back.addEventListener('click', () => {
+	back.blur(); // or Space would press the button again
+	audio.unlock();
+	escape();
+});
+
+// ---- full screen ----
+// On a phone held upright it also turns the game to landscape: with the browser's own lock, or else by
+// turning the page. An iPhone has neither that lock nor full screen for pages, so there it only turns the page.
+
+const upright = matchMedia('(orientation: portrait)');
+/** Turn the page for as long as the phone is upright. */
+let turning = false;
+
+const isTurned = () => root.classList.contains('turned');
+const isFull = () => !!(document.fullscreenElement ?? document.webkitFullscreenElement);
+
+function updateScreen() {
+	const turned = turning && upright.matches;
+	const full = turned || isFull();
+	root.classList.toggle('turned', turned);
+	root.classList.toggle('full', full);
+	fullscreen.title = fullscreen.ariaLabel = full ? 'Leave full screen' : 'Full screen';
+	fullscreen.hidden = !full && !(document.fullscreenEnabled || document.webkitFullscreenEnabled || (isPhone && upright.matches));
+	resize();
+}
+
+async function enterFullScreen() {
+	const turn = isPhone && upright.matches;
+	try {
+		await (root.requestFullscreen ?? root.webkitRequestFullscreen).call(root);
+		if (turn) await screen.orientation.lock('landscape');
+	} catch (error) {
+		console.warn('No full screen or no landscape lock:', error);
+		turning = turn;
+		updateScreen();
+	}
+}
+
+fullscreen.addEventListener('click', () => {
+	fullscreen.blur(); // or Space would press the button again
+	audio.unlock();
+	if (isFull()) (document.exitFullscreen ?? document.webkitExitFullscreen).call(document); // this ends the lock too
+	else if (isTurned()) { turning = false; updateScreen(); } else enterFullScreen();
+});
+for (const type of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(type, () => {
+	ignoreEscape();
+	if (!isFull()) { turning = false; pause(); }
+	updateScreen();
+});
+upright.addEventListener('change', updateScreen);
+updateScreen();
+
+// a link can name the game
+if (['1', '2'].includes(parameters.get('game'))) start(parameters.get('game'));
