@@ -7,7 +7,9 @@
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="style.css">
 </head>
-<body data-screen="choose">
+<body data-screen="check">
+<!-- after "choose another game" the choice stays while this page loads again -->
+<script>if (parent.fileList && !parent.nextGame) document.body.dataset.screen = 'choose';</script>
 <canvas id="canvas" width="1280" height="720"></canvas>
 
 <main id="choose">
@@ -26,7 +28,7 @@
 	<h2 id="question"></h2>
 	<p></p>
 	<p></p>
-	<div><button type="button">download</button><button type="button">not now</button></div>
+	<button type="button">download</button>
 </section>
 
 <div id="controls">

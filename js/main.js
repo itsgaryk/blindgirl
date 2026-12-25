@@ -40,33 +40,36 @@ let game = null;
 
 input.onUse = audio.unlock;
 
-let isChoosing = false;
-
-/** Starts a game, once its files are on the device. */
-async function choose(id, isByKey) {
-	if (isChoosing) return;
-	isChoosing = true;
+/** Asks for the download of both games if something is missing, and then lets the player choose one. */
+async function open() {
+	let isByKey = false;
 	try {
-		const missing = await files.check(id);
-		if (missing.files.length && !await consent.ask(PROGRAMS[id], missing, isByKey)) return;
-		audio.unlock();
-		setScreen('loading', false, false);
-		loading.hidden = false;
-		if (missing.files.length && !await download(missing)) {
+		for (let missing; (missing = await files.check()).files.length;) {
+			setScreen('download', false, false);
+			isByKey = await consent.ask(missing);
+			loading.hidden = false;
+			const isDone = await download(missing);
 			loading.hidden = true;
-			setScreen('choose', false, false);
-			return;
+			if (isDone) break;
 		}
 	} catch (error) {
-		fail('The download stopped. Check your connection and try again. What has arrived is kept.', error);
-		cancel.textContent = 'back';
+		fail('The download stopped. Check your connection and try again. Files that are complete are kept.');
+		console.error(error);
+		cancel.textContent = 'try again';
 		cancel.onclick = () => location.reload();
 		cancel.hidden = false;
 		return;
-	} finally {
-		isChoosing = false;
 	}
-	await start(id);
+	// a link can name the game
+	const named = outer.nextGame ?? parameters.get('game');
+	outer.nextGame = null;
+	if (named in PROGRAMS) choose(named);
+	else {
+		audio.hide(true);
+		setScreen('choose', false, false);
+		if (isByKey) document.querySelector('[data-game]').focus();
+	}
+	await start();
 }
 
 /** Returns false if the player stops it. */
@@ -93,54 +96,111 @@ async function download({ files: missing, size }) {
 	}
 }
 
-async function start(id) {
+/** The game that the player has chosen */
+let chosen = null;
+let tellChoice;
+const choice = new Promise(resolve => { tellChoice = resolve; });
+
+/** The game that is started. After "choose another game" it is the other one, behind the choice, so that it is there at once. */
+let started = null;
+
+/** What the started game shows, for when the player chooses it */
+let shown = null;
+let isWaiting = false;
+
+function choose(id) {
+	if (isLeaving || (started && started !== id)) {
+		// the program can't be started twice
+		outer.nextGame = id;
+		showStarting();
+		if (!isLeaving) leave();
+		return;
+	}
+	if (chosen) return;
+	chosen = outer.lastGame = id;
+	audio.hide(document.hidden);
+	showStarting();
+	if (shown) showScreen(...shown);
+	input.isActive = !!game;
+	if (isWaiting) requestFrames();
+	tellChoice(id);
+}
+
+function showStarting() {
+	setScreen('loading', false, false);
 	message.textContent = 'Starting';
 	bar.removeAttribute('value');
+	loading.classList.add('starting');
+	loading.hidden = false;
+}
+
+/** Starts .NET, which is the same for both games, and then the game. */
+async function start() {
 	try {
-		saves.setGame(id);
 		const { dotnet } = await import(files.findCode('dotnet.js'));
 		const runtime = await dotnet.withResourceLoader((type, name) => files.findCode(name)).create();
 		runtime.setModuleImports('page', { art, audio, saves, prompts: { draw }, screen: { show: showScreen, showMenu, showSong, rumble, leave } });
+		await runtime.runMain();
+		const other = Object.keys(PROGRAMS).find(id => outer.lastGame && id !== outer.lastGame);
+		const id = started = chosen ?? other ?? await choice;
+		saves.setGame(id);
 		const program = (await runtime.getAssemblyExports(PROGRAMS[id])).BlindGirlPort.Program;
 		const pack = await files.readPack(id);
 		menu.game = program;
-		await runtime.runMain();
 		resize();
 		program.Start(pack, parameters.get('level') ?? '', Number(parameters.get('notes')) || 0);
 		game = program;
 		window.game = game;
 		await audio.ready();
-		input.isActive = true;
-		requestAnimationFrame(now => { nextFrame = now; nextPicture(now); });
+		input.isActive = !!chosen;
+		requestFrames();
 	} catch (error) {
-		fail('The game could not be loaded. Check your connection and reload the page.', error);
+		console.error(error);
+		if (chosen) fail('The game could not be loaded. Check your connection and reload the page.');
+		else started = 'none'; // the page loads again for the chosen game, which tells if it fails too
 	}
 }
 
-function fail(text, error) {
-	console.error(error);
+function requestFrames() {
+	isWaiting = false;
+	requestAnimationFrame(now => { nextFrame = now; nextPicture(now); });
+}
+
+function fail(text) {
 	audio.hide(true);
 	message.textContent = text;
+	loading.classList.remove('starting');
 	bar.hidden = true;
 	loading.hidden = false;
 }
 
 /** The game shows another kind of screen. */
 function showScreen(name, canScream, canSwap) {
+	shown = [name, canScream, canSwap];
+	if (!chosen || isLeaving) return;
 	setScreen(name, canScream, canSwap);
 	if (name !== 'loading') loading.hidden = true;
 	canvas.style.cursor = '';
 }
 
-/** Back to the choice between the games. The program can't be started twice, so this page loads again, inside the outer one. */
+let isLeaving = false;
+
+/**
+ * Back to the choice between the games. The program can't be started twice, so this page loads again, inside the outer one.
+ * The choice shows and works before that.
+ */
 function leave() {
-	location.replace(location.pathname);
+	isLeaving = true;
+	input.isActive = false;
+	audio.hide(true);
+	if (!outer.nextGame) setScreen('choose', false, false);
+	requestAnimationFrame(() => setTimeout(() => location.replace(location.pathname)));
 }
 
-for (const button of document.querySelectorAll('[data-game]')) button.addEventListener('click', e => {
+for (const button of document.querySelectorAll('[data-game]')) button.addEventListener('click', () => {
 	button.blur();
+	choose(button.dataset.game);
 	audio.unlock();
-	choose(button.dataset.game, e.detail === 0);
 });
 
 // ---- frames ----
@@ -194,14 +254,20 @@ function watchSpeed(now) {
 
 /** 60 a second on any screen, as parts of the games count frames. */
 function nextPicture(now) {
+	if (isLeaving) return;
+	if (!chosen && shown?.[0] === 'menu') {
+		isWaiting = true;
+		return;
+	}
 	watchSpeed(now);
 	if (now >= nextFrame - 2) {
 		nextFrame = Math.max(nextFrame + FRAME, now - FRAME);
-		const [first, second] = read();
+		const [first, second] = chosen ? read() : [{ buttons: 0, x: 0, y: 0 }];
 		try {
 			game.Frame(input.mode, first.buttons, first.x, first.y, !!second, second?.buttons ?? 0, second?.x ?? 0, second?.y ?? 0);
 		} catch (error) {
-			fail('The game stopped because of an error. Reload the page to start again.', error);
+			fail('The game stopped because of an error. Reload the page to start again.');
+			console.error(error);
 			return;
 		}
 	}
@@ -227,7 +293,7 @@ function resize() {
 addEventListener('resize', resize);
 
 document.addEventListener('visibilitychange', () => {
-	audio.hide(document.hidden);
+	audio.hide(document.hidden || !chosen || isLeaving);
 	if (document.hidden) pause();
 });
 
@@ -349,5 +415,4 @@ window.focus(); // or the outer page gets the keys
 upright.addEventListener('change', updateScreen);
 updateScreen();
 
-// a link can name the game
-if (['1', '2'].includes(parameters.get('game'))) choose(parameters.get('game'), false);
+open();

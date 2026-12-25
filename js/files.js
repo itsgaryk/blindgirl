@@ -1,14 +1,17 @@
-// The files of the games, kept on the device so that a game is downloaded only once. The browser's ordinary cache
+// The files of the games, kept on the device so that they are downloaded only once. The browser's ordinary cache
 // can't tell whether it has a file, and the player is asked before a download, with its size.
 
 const NAME = 'blindgirl';
 const base = new URL('../', import.meta.url);
 
-/** What there is: tools/web-files.py writes lists of [path, size, hash] */
-let list = null;
+/** The outer page stays when this one loads again for the other game, so it holds what must last for the visit. */
+const visit = window.parent;
+
+/** What there is: tools/web-files.py writes lists of [path, size, hash]. Another game needs no new look at the server. */
+let list = visit.fileList;
 
 /** Files of this visit, for browsers that keep nothing, such as in some private windows */
-const unkept = new Map();
+const unkept = visit.unkeptFiles ??= new Map();
 
 const address = ([path, , hash]) => new URL(`${path}?v=${hash}`, base).href;
 
@@ -20,20 +23,20 @@ async function openCache() {
 	}
 }
 
-const wanted = id => [...list.code, ...list.games[id]];
+const everything = () => [...list.code, ...Object.values(list.games).flat()];
 
 /**
- * What a game still has to download: the files, their size in bytes, whether they replace older ones,
- * and whether they add to some that are here, as both games share the code.
+ * What is still to be downloaded for both games: the files, their size in bytes, whether they replace older ones,
+ * and whether they add to some that are here.
  */
-export async function check(id) {
+export async function check() {
 	if (!list) {
 		const response = await fetch(new URL('files.json', base), { cache: 'no-cache' });
 		if (!response.ok) throw new Error(`files.json: ${response.status}`);
-		list = await response.json();
+		list = visit.fileList = await response.json();
 	}
 	const kept = new Set((await (await openCache())?.keys() ?? []).map(request => request.url));
-	const missing = wanted(id).filter(file => !kept.has(address(file)) && !unkept.has(address(file)));
+	const missing = everything().filter(file => !kept.has(address(file)) && !unkept.has(address(file)));
 	const older = new Set([...kept].map(url => url.split('?')[0]));
 	let size = missing.reduce((sum, file) => sum + file[1], 0);
 	// the browser keeps the scripts, and loads them with the rest of the code
@@ -42,7 +45,7 @@ export async function check(id) {
 		files: missing,
 		size,
 		isUpdate: missing.some(([path]) => older.has(new URL(path, base).href)),
-		isAddition: missing.length < wanted(id).length
+		isAddition: missing.length < everything().length
 	};
 }
 
@@ -50,7 +53,7 @@ export async function check(id) {
 export async function download(files, onProgress, signal) {
 	const cache = await openCache();
 	let loaded = 0;
-	await Promise.all(files.map(async file => {
+	const get = async file => {
 		const [path, size] = file;
 		// it is kept below, and once is enough
 		const response = await fetch(address(file), { cache: 'no-store', signal });
@@ -72,20 +75,24 @@ export async function download(files, onProgress, signal) {
 		try {
 			await cache.put(address(file), new Response(data));
 		} catch {
-			unkept.set(address(file), data); // not allowed, or no room
+			unkept.set(address(file), await data.arrayBuffer()); // not allowed, or no room. A blob would end with this page.
 		}
-	}));
+	};
+	// the packs are large, so one after the other: whoever stops has the first ones complete
+	const packs = Object.values(list.games).flat();
+	await Promise.all(files.filter(file => !packs.includes(file)).map(get));
+	for (const file of files) if (packs.includes(file)) await get(file);
 	await removeOld(cache);
 }
 
 async function removeOld(cache) {
-	const current = new Set([...list.code, ...Object.values(list.games).flat()].map(address));
+	const current = new Set(everything().map(address));
 	for (const { url } of await cache?.keys() ?? []) if (!current.has(url)) await cache.delete(url);
 }
 
 async function read(file) {
 	const url = address(file);
-	const data = unkept.get(url) ?? await (await (await openCache())?.match(url))?.blob();
+	const data = unkept.has(url) ? new Blob([unkept.get(url)]) : await (await (await openCache())?.match(url))?.blob();
 	if (!data) throw new Error(`${file[0]} is not on this device`);
 	return data;
 }

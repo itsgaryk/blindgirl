@@ -32,7 +32,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 	display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: min(4vh, 32px);
 	padding: max(16px, var(--top)) max(16px, var(--right)) max(16px, var(--bottom)) max(16px, var(--left)); text-align: center;
 }
-body:not([data-screen=choose]) #choose { display: none; }
+body:not([data-screen=choose]) #choose, body[data-screen=choose] #menu { display: none; }
 h1, .title, #choose p, #loading { font-family: 'BlindGiRl Web', 'Courier New', monospace; font-weight: 600; } /* as in the games */
 h1 { margin: 0; font-size: clamp(20px, 5vh, 36px); }
 #choose p { margin: 0; color: #999; font-size: clamp(13px, 2.6vh, 16px); }
@@ -52,6 +52,9 @@ h1 { margin: 0; font-size: clamp(20px, 5vh, 36px); }
 }
 
 #loading { position: absolute; left: 50%; bottom: max(12%, 40px); transform: translateX(-50%); width: min(80%, 320px); display: grid; gap: 12px; text-align: center; }
+/* mostly the game is there before this shows */
+#loading.starting { animation: appear .2s .5s both; }
+@keyframes appear { from { opacity: 0; } }
 progress { appearance: none; -webkit-appearance: none; width: 100%; height: 6px; border: 0; border-radius: 3px; overflow: hidden; background: #333; }
 progress::-webkit-progress-bar { background: #333; }
 progress::-webkit-progress-value { background: #fff; }
@@ -69,8 +72,7 @@ progress::-moz-progress-bar { background: #fff; }
 #download :is(h2, p) { margin: 0; max-width: calc(640 * var(--u)); }
 #download h2 { font: inherit; font-size: calc(27 * var(--u)); }
 #download p + p { color: #bbb; }
-#download div { display: grid; grid-template-columns: 1fr 1fr; gap: calc(14 * var(--u)); width: calc(520 * var(--u)); margin-top: calc(10 * var(--u)); }
-#download button { position: relative; height: calc(84 * var(--u)); border: 0; outline: none; background: #000; font-size: calc(23 * var(--u)); }
+#download button { position: relative; flex: none; width: calc(300 * var(--u)); margin-top: calc(10 * var(--u)); height: calc(84 * var(--u)); border: 0; outline: none; background: #000; font-size: calc(23 * var(--u)); }
 #download button:active { background: #444; }
 @media (hover: hover) { #download button:hover { background: #2a2a2a; } }
 /* chosen with keys: a thick double frame, as in the menus */
@@ -123,7 +125,6 @@ progress::-moz-progress-bar { background: #fff; }
 
 @media (orientation: portrait) {
 	:root:not(.turned) { --u: min(var(--width) / 460, var(--height) / 700); }
-	:root:not(.turned) #download div { grid-template-columns: 1fr; width: calc(400 * var(--u)); }
 	:root:not(.turned) #download :is(h2, p) { max-width: calc(410 * var(--u)); }
 	:root:not(.turned) #menu > div { top: 50%; width: calc(400 * var(--u)); transform: translate(-50%, -50%); }
 	:root:not(.turned) #menu:not([data-kind=options]) > div { grid-template-columns: 1fr; }
@@ -149,7 +150,7 @@ progress::-moz-progress-bar { background: #fff; }
 [data-screen=menu] #back > .frame { display: inline; }
 :root.full .enter, :root:not(.full) .leave { display: none; }
 body[data-screen=play] .arrow, body:not([data-screen=play]) .pause { display: none; }
-body:is([data-screen=choose], [data-screen=loading], [data-screen=scene]) #back { display: none; }
+body:is([data-screen=check], [data-screen=download], [data-screen=choose], [data-screen=loading], [data-screen=scene]) #back { display: none; }
 /* the mouse rests: only the game is left to see */
 body.idle:not(.touch) { cursor: none; }
 body.idle:not(.touch)[data-screen=play] .corner { opacity: 0; }
