@@ -21,6 +21,9 @@ const FRAME = 1000 / 60;
 
 const isPhone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
 
+/** One program holds both games, each in an assembly of its own. */
+const PROGRAMS = { 1: 'BlindGiRl', 2: 'BlindGiRl2' };
+
 /** What the program of the game offers (Program.cs) */
 let game = null;
 
@@ -58,13 +61,13 @@ async function start(id) {
 	};
 	try {
 		saves.setGame(id);
-		const files = download(new URL(`../${id}/game.pack`, import.meta.url), value => show('files', value));
-		const { dotnet } = await import(`../${id}/_framework/dotnet.js`);
+		const files = download(new URL(`../games/${id}.pack`, import.meta.url), value => show('files', value));
+		const { dotnet } = await import('../_framework/dotnet.js');
 		const runtime = await dotnet.withModuleConfig({
 			onDownloadResourceProgress: (loaded, total) => show('program', total ? loaded / total : 0)
 		}).create();
 		runtime.setModuleImports('page', { audio, saves, prompts: { draw }, screen: { show: showScreen, rumble, leave } });
-		const program = (await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName)).BlindGirlPort.Program;
+		const program = (await runtime.getAssemblyExports(PROGRAMS[id])).BlindGirlPort.Program;
 		const pack = await files;
 		await runtime.runMain();
 		resize();
