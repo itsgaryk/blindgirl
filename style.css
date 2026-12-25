@@ -68,7 +68,7 @@ progress::-moz-progress-bar { background: #fff; }
 	position: absolute; inset: 0; pointer-events: none; text-align: center;
 	font: 600 calc(23 * var(--u)) / 1.15 'BlindGiRl Web', 'Courier New', monospace;
 }
-#menu[data-kind=list], #menu[data-kind=question] { background: rgb(0 0 0 / .6); }
+#menu:is([data-kind=main], [data-kind=list], [data-kind=question]) { background: rgb(0 0 0 / .6); }
 #menu h2 { position: absolute; inset: calc(20 * var(--u)) 80px auto; margin: 0; font: inherit; }
 #menu p { position: absolute; inset: calc(96 * var(--u)) calc(110 * var(--u)) auto; margin: 0; }
 #menu > div { position: absolute; top: calc(78 * var(--u)); left: 50%; width: calc(580 * var(--u)); transform: translateX(-50%); display: grid; grid-template-columns: 1fr 1fr; gap: calc(14 * var(--u)); }
@@ -76,6 +76,10 @@ progress::-moz-progress-bar { background: #fff; }
 #menu button.long { font-size: .9em; }
 #menu .odd button { height: calc(84 * var(--u)); }
 #menu .odd button:first-child { grid-column: 1 / -1; }
+/* one column, which has four lines, or five once there is a game to continue */
+#menu[data-kind=main] > div { top: calc(62 * var(--u)); width: calc(500 * var(--u)); grid-template-columns: 1fr; gap: calc(9 * var(--u)); }
+#menu[data-kind=main] button { height: calc(72 * var(--u)); }
+#menu[data-kind=main] .odd button { height: calc(56 * var(--u)); }
 #menu[data-kind=question] > div { top: calc(190 * var(--u)); }
 #menu[data-kind=options] > div { left: calc(50% - 318 * var(--u)); width: calc(436 * var(--u)); transform: none; display: block; }
 .option { position: relative; display: flex; align-items: center; justify-content: space-between; height: calc(64 * var(--u)); margin-bottom: calc(12 * var(--u)); }
