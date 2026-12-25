@@ -141,9 +141,26 @@ body:not(.touch) #controls, body:not([data-screen=play]) #controls { display: no
 #controls button.held { background: rgb(90 90 90 / .7); border-color: #fff; }
 #controls canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
 #controls span { position: absolute; inset: auto 0 -20px; font-size: 13px; color: #aaa; }
-#sing { width: 96px; height: 96px; right: calc(max(18px, var(--right)) + 6px); bottom: calc(max(18px, var(--bottom)) + 6px); }
-#scream { width: 64px; height: 64px; right: calc(max(18px, var(--right)) + 118px); bottom: calc(max(18px, var(--bottom)) + 14px); }
-#swap { width: 64px; height: 64px; right: calc(max(18px, var(--right)) + 22px); bottom: calc(max(18px, var(--bottom)) + 118px); }
+#controls #sing { width: 140px; height: 140px; right: max(12px, var(--right)); bottom: max(12px, var(--bottom)); border: 0; background: rgb(0 0 0 / .6); }
+#scream { width: 64px; height: 64px; right: calc(max(12px, var(--right)) + 150px); bottom: calc(max(18px, var(--bottom)) + 14px); }
+#swap { width: 64px; height: 64px; right: calc(max(12px, var(--right)) + 38px); bottom: calc(max(12px, var(--bottom)) + 150px); }
+
+/* the notes around the sing button, see js/song.js */
+#sing svg { display: block; width: 100%; height: 100%; overflow: visible; stroke-width: 1; color: #3f4; }
+#sing ellipse { fill: currentColor; stroke: none; }
+#sing .missing { color: #fff; }
+#sing .missing circle { opacity: .16; }
+#sing .missing path { opacity: .1; }
+#sing .missing ellipse { opacity: .27; }
+#sing .area { fill: currentColor; stroke: none; opacity: .17; }
+#sing .stave { stroke-width: 1.2; opacity: .95; }
+#sing .bars { opacity: .6; }
+#sing .stems { stroke-width: 1.5; }
+#sing .shade { fill: rgb(0 0 0 / .55); stroke: none; }
+#sing .centre { fill: #000; stroke: #fff; stroke-width: 2; }
+#sing.held .centre { fill: #555; }
+#sing .symbol { stroke-width: .09; }
+#sing.mute { filter: grayscale(1) brightness(.5); }
 #stick { position: absolute; width: 0; height: 0; }
 #stick::before { content: ''; position: absolute; left: -70px; top: -70px; width: 140px; height: 140px; border: 2px solid rgb(255 255 255 / .5); border-radius: 50%; }
 #knob { position: absolute; left: -28px; top: -28px; width: 56px; height: 56px; border-radius: 50%; background: rgb(255 255 255 / .6); }

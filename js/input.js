@@ -119,14 +119,13 @@ function readKeyboard() {
 // ---- touch ----
 
 const screenButtons = {
-	sing: { button: Button.A, symbol: 'note' },
+	sing: { button: Button.A }, // song.js draws it
 	scream: { button: Button.X, symbol: 'scream' },
 	swap: { button: Button.Y, symbol: 'swap' }
 };
 for (const [id, { button, symbol }] of Object.entries(screenButtons)) {
 	const element = document.getElementById(id);
-	const canvas = element.querySelector('canvas');
-	drawButton(canvas, symbol);
+	if (symbol) drawButton(element.querySelector('canvas'), symbol);
 	element.addEventListener('pointerdown', e => {
 		e.preventDefault();
 		e.stopPropagation();

@@ -4,6 +4,7 @@ import * as saves from './saves.js';
 import { frame } from './boxes.js';
 import menu, { showMenu } from './menu.js';
 import { draw } from './prompts.js';
+import { showSong } from './song.js';
 import input, { endStick, escape, ignoreEscape, isStick, moveStick, pause, read, rumble, setScreen, startStick, useMouse, usePointer, useTouch } from './input.js';
 
 const root = document.documentElement;
@@ -70,7 +71,7 @@ async function start(id) {
 		const runtime = await dotnet.withModuleConfig({
 			onDownloadResourceProgress: (loaded, total) => show('program', total ? loaded / total : 0)
 		}).create();
-		runtime.setModuleImports('page', { audio, saves, prompts: { draw }, screen: { show: showScreen, showMenu, rumble, leave } });
+		runtime.setModuleImports('page', { audio, saves, prompts: { draw }, screen: { show: showScreen, showMenu, showSong, rumble, leave } });
 		const program = (await runtime.getAssemblyExports(PROGRAMS[id])).BlindGirlPort.Program;
 		const pack = await files;
 		menu.game = program;
