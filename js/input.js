@@ -1,4 +1,5 @@
 // Keyboard, touch and controllers, put together into the two controllers that the games know.
+import menu, { accept, move } from './menu.js';
 import { Mode, drawButton } from './prompts.js';
 
 /** XNA's Buttons */
@@ -57,6 +58,20 @@ function use(mode) {
 	updateButtons();
 }
 
+/** The selected box is marked only for those who select it with keys or a controller. */
+let isNewToKeys = false;
+
+function useKeys(mode) {
+	use(mode);
+	if (document.body.classList.contains('keys')) return;
+	document.body.classList.add('keys');
+	isNewToKeys = true;
+}
+
+export function usePointer() {
+	document.body.classList.remove('keys');
+}
+
 // ---- keyboard ----
 
 let ignoreEscapeUntil = 0;
@@ -74,7 +89,7 @@ addEventListener('keydown', e => {
 	if (!KEYS[e.code] && !MOVES[e.code] && !e.code.startsWith('Shift')) return;
 	e.preventDefault();
 	if (e.repeat) return;
-	use(Mode.KEYBOARD);
+	useKeys(Mode.KEYBOARD);
 	held.add(e.code);
 	tapped.add(e.code);
 });
@@ -135,7 +150,8 @@ function releaseTouches() {
 
 /** The pause button of the page, and Back outside of the levels */
 export function escape() {
-	pulses |= ESCAPE;
+	// the picture at the end of a game is left with X
+	pulses |= screen === 'end' ? Button.X : ESCAPE;
 }
 
 /** Opens the pause menu, if a level is played. */
@@ -228,12 +244,46 @@ function updateButtons() {
 /** What both players press now. */
 export function read() {
 	const pads = readPads();
-	if (pads.some(pad => pad.buttons || pad.x || pad.y)) use(Mode.CONTROLLER);
+	if (pads.some(pad => pad.buttons || pad.x || pad.y)) useKeys(Mode.CONTROLLER);
 	const first = readKeyboard();
 	first.buttons |= pulses | (pads[0]?.buttons ?? 0);
 	pulses = 0;
 	for (const button of pressed.values()) first.buttons |= button;
 	if (pads[0]) { first.x += pads[0].x; first.y += pads[0].y; }
 	if (stick && Math.hypot(stick.dx, stick.dy) > STICK_DEAD_ZONE) { first.x += stick.dx; first.y -= stick.dy; }
+	steer(first);
 	return [first, pads[1]];
+}
+
+/** What was pressed the last time, to notice what is new */
+let before = 0;
+
+/**
+ * The boxes of a menu lie beside each other too, which the games don't know: their menus are lists. So the page
+ * moves the selection. The options are a list, where left and right change the value.
+ */
+function steer(pad) {
+	const now = pad.buttons | (pad.y > .5 ? Button.UP : 0) | (pad.y < -.5 ? Button.DOWN : 0) | (pad.x < -.5 ? Button.LEFT : 0) | (pad.x > .5 ? Button.RIGHT : 0);
+	const fresh = now & ~before;
+	before = now;
+	const wasNew = isNewToKeys;
+	isNewToKeys = false;
+	if (!menu.kind) return;
+	const ways = Button.UP | Button.DOWN | Button.LEFT | Button.RIGHT;
+	// the first press only shows where the selection is
+	if (menu.kind !== 'options' || (wasNew && fresh & ways)) {
+		pad.buttons &= ~ways;
+		pad.x = pad.y = 0;
+	}
+	if (menu.kind === 'options') return;
+	if (!wasNew) {
+		if (fresh & Button.UP) move(0, -1);
+		else if (fresh & Button.DOWN) move(0, 1);
+		else if (fresh & Button.LEFT) move(-1, 0);
+		else if (fresh & Button.RIGHT) move(1, 0);
+	}
+	if (menu.kind === 'question') {
+		if (fresh & Button.A && !wasNew) accept();
+		pad.buttons &= ~Button.A;
+	}
 }

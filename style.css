@@ -1,4 +1,9 @@
+/* Liberation Mono Bold, which has the shapes of the games' Courier New, cut down to the letters used here */
+@font-face { font-family: 'BlindGiRl Web'; src: url(font.woff2) format('woff2'); font-weight: 600; font-display: block; }
+
 :root {
+	/* 1/844 of the width of a phone, or 1/390 of its height: the boxes grow with the picture of the game */
+	--u: min(var(--width) / 844, var(--height) / 390);
 	--width: 100vw; --height: 100dvh;
 	--top: env(safe-area-inset-top); --left: env(safe-area-inset-left); --right: env(safe-area-inset-right); --bottom: env(safe-area-inset-bottom);
 }
@@ -28,8 +33,8 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 	padding: max(16px, var(--top)) max(16px, var(--right)) max(16px, var(--bottom)) max(16px, var(--left)); text-align: center;
 }
 body:not([data-screen=choose]) #choose { display: none; }
-h1, .title, #choose p, #loading { font-family: "Courier New", Courier, monospace; } /* as in the games */
-h1 { margin: 0; font-size: clamp(20px, 5vh, 36px); font-weight: 500; }
+h1, .title, #choose p, #loading { font-family: 'BlindGiRl Web', 'Courier New', monospace; font-weight: 600; } /* as in the games */
+h1 { margin: 0; font-size: clamp(20px, 5vh, 36px); }
 #choose p { margin: 0; color: #999; font-size: clamp(13px, 2.6vh, 16px); }
 #choose a { color: inherit; }
 #games { display: flex; flex-wrap: wrap; justify-content: center; gap: min(3vw, 32px); width: 100%; }
@@ -52,14 +57,66 @@ progress::-webkit-progress-bar { background: #333; }
 progress::-webkit-progress-value { background: #fff; }
 progress::-moz-progress-bar { background: #fff; }
 
+/* hand-drawn boxes, see js/boxes.js */
+.frame { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.frame path { stroke-width: .1em; }
+.frame path:nth-child(2) { stroke-width: .06em; opacity: .7; }
+.frame path:nth-child(3) { display: none; }
+
+/* menus */
+#menu {
+	position: absolute; inset: 0; pointer-events: none; text-align: center;
+	font: 600 calc(23 * var(--u)) / 1.15 'BlindGiRl Web', 'Courier New', monospace;
+}
+#menu[data-kind=list], #menu[data-kind=question] { background: rgb(0 0 0 / .6); }
+#menu h2 { position: absolute; inset: calc(20 * var(--u)) 80px auto; margin: 0; font: inherit; }
+#menu p { position: absolute; inset: calc(96 * var(--u)) calc(110 * var(--u)) auto; margin: 0; }
+#menu > div { position: absolute; top: calc(78 * var(--u)); left: 50%; width: calc(580 * var(--u)); transform: translateX(-50%); display: grid; grid-template-columns: 1fr 1fr; gap: calc(14 * var(--u)); }
+#menu button { position: relative; padding: 0 .4em; border: 0; background: #000; color: #fff; pointer-events: auto; height: calc(112 * var(--u)); }
+#menu button.long { font-size: .9em; }
+#menu .odd button { height: calc(84 * var(--u)); }
+#menu .odd button:first-child { grid-column: 1 / -1; }
+#menu[data-kind=question] > div { top: calc(190 * var(--u)); }
+#menu[data-kind=options] > div { left: calc(50% - 318 * var(--u)); width: calc(436 * var(--u)); transform: none; display: block; }
+.option { position: relative; display: flex; align-items: center; justify-content: space-between; height: calc(64 * var(--u)); margin-bottom: calc(12 * var(--u)); }
+.option > span { width: calc(218 * var(--u)); text-align: left; }
+#menu .option button { width: calc(208 * var(--u)); height: 100%; }
+#menu .option:has(output) button { width: calc(68 * var(--u)); padding: calc(19 * var(--u)); }
+#menu button:active { background: #444; }
+@media (hover: hover) { #menu button:hover { background: #2a2a2a; } #menu button:active { background: #444; } }
+.sign { position: relative; display: block; width: 100%; height: 100%; }
+#menu button > span { position: relative; }
+
+/* The selected box, for keys and controllers only. It has a thick double frame and a note, so nobody has to tell green from white. */
+.note { display: none; position: absolute; left: -.9em; top: calc(50% - .95em); width: 1.9em; height: 1.9em; padding: .1em; border-radius: 50%; background: #000; stroke-width: 2.4; }
+.note ellipse { fill: currentColor; }
+.option .note { left: -2em; }
+.keys .selected .note { display: block; }
+.keys .selected .frame path { stroke-width: .17em; }
+.keys .selected .frame path:nth-child(3) { display: inline; stroke-width: .09em; }
+.keys .selected :is(.frame, .note), .keys .selected.option > .note { color: #5f6; }
+
+@media (orientation: portrait) {
+	:root:not(.turned) { --u: min(var(--width) / 460, var(--height) / 700); }
+	:root:not(.turned) #menu > div { top: 50%; width: calc(400 * var(--u)); transform: translate(-50%, -50%); }
+	:root:not(.turned) #menu:not([data-kind=options]) > div { grid-template-columns: 1fr; }
+	:root:not(.turned) #menu:not([data-kind=options]) button { height: calc(84 * var(--u)); }
+	:root:not(.turned) #menu[data-kind=options] > div { left: 50%; width: calc(410 * var(--u)); transform: translate(calc(-50% + 12 * var(--u)), -50%); }
+	:root:not(.turned) .option > span { width: calc(190 * var(--u)); }
+	:root:not(.turned) #menu p { inset: calc(120 * var(--u)) 24px auto; }
+	:root:not(.turned) #menu h2 { top: 32px; }
+}
+
 /* corners */
 .corner {
-	position: absolute; top: max(10px, var(--top)); width: 48px; height: 48px; padding: 11px; display: grid;
-	border: 0; border-radius: 50%; background: rgb(40 40 40 / .65);
+	position: absolute; top: max(10px, var(--top)); width: 64px; height: 64px; padding: 16px; display: grid; font-size: 23px;
+	border: 0; background: rgb(0 0 0 / .6);
 }
-.corner:hover { background: rgb(80 80 80 / .8); }
+.corner > svg:not(.frame) { width: 32px; height: 32px; }
+.corner:hover { background: #2a2a2a; }
+.corner:active { background: #444; }
 #back { left: max(10px, var(--left)); }
-#fullscreen { right: max(10px, var(--right)); border-radius: 8px; }
+#fullscreen { right: max(10px, var(--right)); }
 :root.full .enter, :root:not(.full) .leave { display: none; }
 body[data-screen=play] .arrow, body:not([data-screen=play]) .pause { display: none; }
 body:is([data-screen=choose], [data-screen=loading], [data-screen=scene]) #back { display: none; }
@@ -70,21 +127,23 @@ body.idle:not(.touch)[data-screen=play] .corner { opacity: 0; }
 
 /* playing with fingers */
 body:not(.touch) #controls, body:not([data-screen=play]) #controls { display: none; }
-#controls { position: absolute; inset: 0; pointer-events: none; }
-#controls button {
-	position: absolute; padding: 0; border: 2px solid rgb(255 255 255 / .55); border-radius: 50%; background: rgb(0 0 0 / .4); pointer-events: auto; touch-action: none;
-}
-#controls button.held { background: rgb(90 90 90 / .7); border-color: #fff; }
-#controls canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
-#controls span { position: absolute; inset: auto 0 -20px; font-size: 13px; color: #aaa; }
-#sing { width: 96px; height: 96px; right: calc(max(18px, var(--right)) + 6px); bottom: calc(max(18px, var(--bottom)) + 6px); }
-#scream { width: 64px; height: 64px; right: calc(max(18px, var(--right)) + 118px); bottom: calc(max(18px, var(--bottom)) + 14px); }
-#swap { width: 64px; height: 64px; right: calc(max(18px, var(--right)) + 22px); bottom: calc(max(18px, var(--bottom)) + 118px); }
-#stick { position: absolute; width: 0; height: 0; }
-#stick::before { content: ''; position: absolute; left: -70px; top: -70px; width: 140px; height: 140px; border: 2px solid rgb(255 255 255 / .5); border-radius: 50%; }
-#knob { position: absolute; left: -28px; top: -28px; width: 56px; height: 56px; border-radius: 50%; background: rgb(255 255 255 / .6); }
+#controls { position: absolute; inset: 0; pointer-events: none; font: 600 23px/1 'BlindGiRl Web', 'Courier New', monospace; }
+#controls button { position: absolute; padding: 0; border: 0; background: rgb(0 0 0 / .6); pointer-events: auto; touch-action: none; }
+#controls button.held { background: #555; }
+#controls canvas { position: relative; display: block; width: 100%; height: 100%; pointer-events: none; }
+#controls span { position: absolute; inset: auto 0 -18px; font-size: 14px; color: #bbb; }
+/* they leave room for the circle that times the singing, in the picture of the game */
+#sing { width: 106px; height: 106px; right: max(18px, var(--right)); bottom: max(18px, var(--bottom)); }
+#scream { width: 88px; height: 88px; right: max(18px, var(--right)); bottom: calc(max(18px, var(--bottom)) + 130px); }
+#swap { width: 88px; height: 88px; right: calc(max(18px, var(--right)) + 102px); bottom: calc(max(18px, var(--bottom)) + 120px); }
+/* the rooms with the staves have no screaming, and need the space beside it */
+#scream[hidden] ~ #swap { right: max(18px, var(--right)); bottom: calc(max(18px, var(--bottom)) + 116px); }
+#stick { position: absolute; width: 0; height: 0; color: #ccc; }
+#stick i { position: absolute; left: -70px; top: -70px; width: 140px; height: 140px; }
+#stick #knob { left: -28px; top: -28px; width: 56px; height: 56px; background: rgb(255 255 255 / .35); }
 #hint {
-	position: absolute; left: calc(max(18px, var(--left)) + 6px); bottom: calc(max(18px, var(--bottom)) + 6px); width: 120px; height: 120px;
-	display: grid; place-content: center; border: 2px dashed rgb(255 255 255 / .35); border-radius: 50%; color: #aaa; font-size: 13px;
+	position: absolute; left: max(28px, var(--left)); bottom: calc(max(18px, var(--bottom)) + 24px); width: 112px; height: 112px;
+	display: grid; place-content: center; color: #aaa; font-size: 16px;
 }
+#hint .frame { font-size: 23px; }
 #stick:not([hidden]) + #hint { display: none; }

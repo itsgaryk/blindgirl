@@ -1,8 +1,10 @@
 // The page around the games: choosing one, loading and starting it, the frame loop, mouse and touch, full screen.
 import * as audio from './audio.js';
 import * as saves from './saves.js';
+import { frame } from './boxes.js';
+import menu, { showMenu } from './menu.js';
 import { draw } from './prompts.js';
-import input, { endStick, escape, ignoreEscape, isStick, moveStick, pause, read, rumble, setScreen, startStick, useMouse, useTouch } from './input.js';
+import input, { endStick, escape, ignoreEscape, isStick, moveStick, pause, read, rumble, setScreen, startStick, useMouse, usePointer, useTouch } from './input.js';
 
 const root = document.documentElement;
 const { body } = document;
@@ -66,9 +68,10 @@ async function start(id) {
 		const runtime = await dotnet.withModuleConfig({
 			onDownloadResourceProgress: (loaded, total) => show('program', total ? loaded / total : 0)
 		}).create();
-		runtime.setModuleImports('page', { audio, saves, prompts: { draw }, screen: { show: showScreen, rumble, leave } });
+		runtime.setModuleImports('page', { audio, saves, prompts: { draw }, screen: { show: showScreen, showMenu, rumble, leave } });
 		const program = (await runtime.getAssemblyExports(PROGRAMS[id])).BlindGirlPort.Program;
 		const pack = await files;
+		menu.game = program;
 		await runtime.runMain();
 		resize();
 		program.Start(pack, parameters.get('level') ?? '', Number(parameters.get('notes')) || 0);
@@ -76,7 +79,7 @@ async function start(id) {
 		window.game = game;
 		await audio.ready();
 		input.isActive = true;
-		requestAnimationFrame(now => { nextFrame = now; frame(now); });
+		requestAnimationFrame(now => { nextFrame = now; nextPicture(now); });
 	} catch (error) {
 		fail('The game could not be loaded. Check your connection and reload the page.', error);
 	}
@@ -113,7 +116,7 @@ for (const button of document.querySelectorAll('[data-game]')) button.addEventLi
 let nextFrame = 0;
 
 /** 60 a second on any screen, as parts of the games count frames. */
-function frame(now) {
+function nextPicture(now) {
 	if (now >= nextFrame - 2) {
 		nextFrame = Math.max(nextFrame + FRAME, now - FRAME);
 		const [first, second] = read();
@@ -124,7 +127,7 @@ function frame(now) {
 			return;
 		}
 	}
-	requestAnimationFrame(frame);
+	requestAnimationFrame(nextPicture);
 }
 
 function resize() {
@@ -162,9 +165,13 @@ function onPicture(e) {
 	return [Math.round((x - clientWidth / 2) / scale + WIDTH / 2), Math.round((y - clientHeight / 2) / scale + HEIGHT / 2)];
 }
 
+addEventListener('pointerdown', e => {
+	usePointer();
+	if (!input.isActive) return;
+	if (e.pointerType === 'mouse') useMouse(); else useTouch();
+}, true);
 canvas.addEventListener('pointerdown', e => {
 	if (!input.isActive || e.button > 0) return;
-	if (e.pointerType === 'mouse') useMouse(); else useTouch();
 	const [x, y] = onPage(e);
 	if (body.dataset.screen === 'play') {
 		if (e.pointerType !== 'mouse' && x < canvas.clientWidth / 2) {
@@ -185,8 +192,11 @@ addEventListener('contextmenu', e => e.preventDefault());
 // Safari zooms with two fingers whatever the page says
 addEventListener('gesturestart', e => e.preventDefault());
 
+for (const button of document.querySelectorAll('.corner, #controls button, #hint, #stick i')) frame(button);
+
 let idle = 0;
-addEventListener('pointermove', () => {
+addEventListener('pointermove', e => {
+	if (e.pointerType === 'mouse' && (e.movementX || e.movementY)) usePointer();
 	body.classList.remove('idle');
 	clearTimeout(idle);
 	idle = setTimeout(() => body.classList.add('idle'), 2500);

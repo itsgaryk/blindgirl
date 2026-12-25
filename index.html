@@ -30,12 +30,14 @@
 <div id="loading" role="status" hidden><span id="message">Loading</span><progress id="bar" max="1" value="0"></progress></div>
 
 <div id="controls">
-	<div id="stick" hidden><div id="knob"></div></div>
-	<div id="hint">move here</div>
+	<div id="stick" hidden><i></i><i id="knob"></i></div>
+	<div id="hint">move</div>
 	<button type="button" id="scream" aria-label="Hold to scream"><canvas width="192" height="192"></canvas><span>hold</span></button>
 	<button type="button" id="swap" aria-label="Switch character"><canvas width="192" height="192"></canvas></button>
 	<button type="button" id="sing" aria-label="Sing"><canvas width="192" height="192"></canvas></button>
 </div>
+
+<section id="menu" hidden><h2></h2><p></p><div></div></section>
 
 <button type="button" id="back" class="corner" aria-label="Menu or back">
 	<svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M8 5v14M16 5v14"/><path class="arrow" d="M14 5l-7 7 7 7M7 12h13"/></svg>
