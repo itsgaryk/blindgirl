@@ -23,6 +23,9 @@ const PAD_BUTTONS = [[0, Button.A], [1, Button.B], [2, Button.X], [3, Button.Y],
 	[12, Button.UP], [13, Button.DOWN], [14, Button.LEFT], [15, Button.RIGHT]];
 const PAD_DEAD_ZONE = .24;
 
+/** How to go on from the title, for each mode */
+const INTRO = { [Mode.KEYBOARD]: 'Press any key to continue', [Mode.TOUCH]: 'Tap the screen to continue', [Mode.CONTROLLER]: 'Press any button to continue' };
+
 /** How far the finger moves for full speed, in CSS pixels, and how far before the player moves at all */
 const STICK_REACH = 60;
 const STICK_DEAD_ZONE = .15;
@@ -86,6 +89,13 @@ export function ignoreEscape() {
 addEventListener('keydown', e => {
 	if (!input.isActive || e.ctrlKey || e.metaKey || e.altKey) return;
 	if (e.code === 'Escape' && (document.fullscreenElement || performance.now() < ignoreEscapeUntil)) return;
+	if (screen === 'intro' && !e.repeat && !/^(F\d|Shift|Control|Alt|Meta|OS)/.test(e.code)) {
+		// any key
+		e.preventDefault();
+		useKeys(Mode.KEYBOARD);
+		pulses |= Button.A;
+		return;
+	}
 	if (!KEYS[e.code] && !MOVES[e.code] && !e.code.startsWith('Shift')) return;
 	e.preventDefault();
 	if (e.repeat) return;
@@ -238,6 +248,7 @@ export function setScreen(name, canScream, canSwap) {
 
 function updateButtons() {
 	document.body.classList.toggle('touch', input.mode === Mode.TOUCH);
+	document.getElementById('intro').textContent = INTRO[input.mode];
 }
 
 /** What both players press now. */
@@ -247,6 +258,7 @@ export function read() {
 	const first = readKeyboard();
 	first.buttons |= pulses | (pads[0]?.buttons ?? 0);
 	pulses = 0;
+	if (screen === 'intro' && pads.some(pad => pad.buttons)) first.buttons |= Button.A;
 	for (const button of pressed.values()) first.buttons |= button;
 	if (pads[0]) { first.x += pads[0].x; first.y += pads[0].y; }
 	if (stick && Math.hypot(stick.dx, stick.dy) > STICK_DEAD_ZONE) { first.x += stick.dx; first.y -= stick.dy; }

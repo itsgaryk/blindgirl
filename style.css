@@ -43,6 +43,8 @@ h1 { margin: 0; font-size: clamp(20px, 5vh, 36px); }
 	width: min(560px, 46%, 92vh); transition: border-color .15s, transform .15s;
 }
 #games button:is(:hover, :focus-visible) { border-color: #fff; outline: none; transform: scale(1.02); }
+/* chosen with keys: a thick double frame, as in the menus */
+#games button:focus-visible { border: 5px double #5f6; outline: 4px solid #5f6; outline-offset: 3px; }
 #games img { display: block; width: 100%; height: auto; }
 .title { position: absolute; left: 8%; top: 38%; font-size: clamp(22px, 3.6vw, 46px); font-weight: 600; letter-spacing: .02em; }
 .title b { color: #46f; } .title i { color: #3d4; font-style: normal; } .title u { color: #f33; text-decoration: none; }
@@ -52,9 +54,6 @@ h1 { margin: 0; font-size: clamp(20px, 5vh, 36px); }
 }
 
 #loading { position: absolute; left: 50%; bottom: max(12%, 40px); transform: translateX(-50%); width: min(80%, 320px); display: grid; gap: 12px; text-align: center; }
-/* mostly the game is there before this shows */
-#loading.starting { animation: appear .2s .5s both; }
-@keyframes appear { from { opacity: 0; } }
 progress { appearance: none; -webkit-appearance: none; width: 100%; height: 6px; border: 0; border-radius: 3px; overflow: hidden; background: #333; }
 progress::-webkit-progress-bar { background: #333; }
 progress::-webkit-progress-value { background: #fff; }
@@ -62,6 +61,15 @@ progress::-moz-progress-bar { background: #fff; }
 
 #cancel { justify-self: center; min-width: 140px; min-height: 52px; border: 2px solid #999; background: #000; }
 #cancel:is(:hover, :focus-visible) { border-color: #fff; outline: none; }
+
+/* below the title that the game draws */
+#intro {
+	position: absolute; left: 50%; top: calc(50% + 124 * var(--u)); transform: translateX(-50%); margin: 0; white-space: nowrap; pointer-events: none;
+	font: 600 calc(17 * var(--u)) / 1.2 'BlindGiRl Web', 'Courier New', monospace; animation: breathe 1.4s ease-in-out infinite alternate;
+}
+body:not([data-screen=intro]) #intro { display: none; }
+@keyframes breathe { from { opacity: 1; } to { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { #intro { animation: none; } }
 
 /* before a download, as the questions of the games */
 #download {
@@ -150,7 +158,7 @@ progress::-moz-progress-bar { background: #fff; }
 [data-screen=menu] #back > .frame { display: inline; }
 :root.full .enter, :root:not(.full) .leave { display: none; }
 body[data-screen=play] .arrow, body:not([data-screen=play]) .pause { display: none; }
-body:is([data-screen=check], [data-screen=download], [data-screen=choose], [data-screen=loading], [data-screen=scene]) #back { display: none; }
+body:is([data-screen=check], [data-screen=download], [data-screen=choose], [data-screen=loading], [data-screen=intro], [data-screen=scene]) #back { display: none; }
 /* the mouse rests: only the game is left to see */
 body.idle:not(.touch) { cursor: none; }
 body.idle:not(.touch)[data-screen=play] .corner { opacity: 0; }

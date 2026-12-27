@@ -7134,8 +7134,8 @@ var ___trap = () => (___trap = wasmExports['__trap'])();
 var stackSave = Module['stackSave'] = () => (stackSave = Module['stackSave'] = wasmExports['stackSave'])();
 var stackRestore = Module['stackRestore'] = (a0) => (stackRestore = Module['stackRestore'] = wasmExports['stackRestore'])(a0);
 var stackAlloc = Module['stackAlloc'] = (a0) => (stackAlloc = Module['stackAlloc'] = wasmExports['stackAlloc'])(a0);
-var ___start_em_js = Module['___start_em_js'] = 2352732;
-var ___stop_em_js = Module['___stop_em_js'] = 2352952;
+var ___start_em_js = Module['___start_em_js'] = 2352252;
+var ___stop_em_js = Module['___stop_em_js'] = 2352472;
 
 // include: postamble.js
 // === Auto-generated postamble setup entry stuff ===

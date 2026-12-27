@@ -112,26 +112,18 @@ function choose(id) {
 	if (isLeaving || (started && started !== id)) {
 		// the program can't be started twice
 		outer.nextGame = id;
-		showStarting();
+		setScreen('loading', false, false);
 		if (!isLeaving) leave();
 		return;
 	}
 	if (chosen) return;
 	chosen = outer.lastGame = id;
 	audio.hide(document.hidden);
-	showStarting();
+	setScreen('loading', false, false);
 	if (shown) showScreen(...shown);
 	input.isActive = !!game;
 	if (isWaiting) requestFrames();
 	tellChoice(id);
-}
-
-function showStarting() {
-	setScreen('loading', false, false);
-	message.textContent = 'Starting';
-	bar.removeAttribute('value');
-	loading.classList.add('starting');
-	loading.hidden = false;
 }
 
 /** Starts .NET, which is the same for both games, and then the game. */
@@ -169,7 +161,6 @@ function requestFrames() {
 function fail(text) {
 	audio.hide(true);
 	message.textContent = text;
-	loading.classList.remove('starting');
 	bar.hidden = true;
 	loading.hidden = false;
 }
@@ -179,7 +170,6 @@ function showScreen(name, canScream, canSwap) {
 	shown = [name, canScream, canSwap];
 	if (!chosen || isLeaving) return;
 	setScreen(name, canScream, canSwap);
-	if (name !== 'loading') loading.hidden = true;
 	canvas.style.cursor = '';
 }
 
@@ -201,6 +191,14 @@ for (const button of document.querySelectorAll('[data-game]')) button.addEventLi
 	button.blur();
 	choose(button.dataset.game);
 	audio.unlock();
+});
+
+// left and right choose too, or up and down where the games are below each other
+addEventListener('keydown', e => {
+	const step = { ArrowLeft: 0, ArrowUp: 0, ArrowRight: 1, ArrowDown: 1 }[e.code];
+	if (body.dataset.screen !== 'choose' || step === undefined) return;
+	e.preventDefault();
+	document.querySelectorAll('[data-game]')[step].focus();
 });
 
 // ---- frames ----
@@ -228,7 +226,7 @@ function watchSpeed(now) {
 	lastPicture = now;
 	if (!isWatching) return;
 	// the first pictures of a room are slow on any device, and longer breaks are loading, or another tab
-	if (time > 1000 || !loading.hidden) {
+	if (time > 1000 || body.dataset.screen === 'loading') {
 		watched = pictures = 0;
 		return;
 	}
@@ -255,7 +253,7 @@ function watchSpeed(now) {
 /** 60 a second on any screen, as parts of the games count frames. */
 function nextPicture(now) {
 	if (isLeaving) return;
-	if (!chosen && shown?.[0] === 'menu') {
+	if (!chosen && shown?.[0] === 'intro') {
 		isWaiting = true;
 		return;
 	}

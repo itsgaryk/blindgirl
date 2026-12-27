@@ -43,9 +43,9 @@ export const ready = () => Promise.all(waves.map(wave => wave.decoding));
 
 export function play(id, isLooped, hasReverb, volume, speed, pan) {
 	const number = nextPlayback++;
-	// without a click so far, single sounds would pile up and all be heard at once later
-	if (context.state !== 'running' && !isLooped) return number;
 	const wave = waves[id];
+	// before the first click or the choice of a game, single sounds would pile up and all be heard at once later. Music waits.
+	if (context.state !== 'running' && !isLooped && wave.seconds <= LONG) return number;
 	const gain = context.createGain();
 	const panner = context.createStereoPanner();
 	gain.connect(panner).connect(master);
