@@ -4,6 +4,10 @@
 /** Longer waves are decoded when they are first played, to save memory. */
 const LONG = 8;
 
+/** The first music of a page is that of the intro screen. Its recording is close to silent for this many seconds, which are left out. */
+const INTRO_SILENCE = 1.5;
+const INTRO_FADE = .3;
+
 const context = new AudioContext({ latencyHint: 'interactive' });
 const master = context.createGain();
 master.connect(context.destination);
@@ -13,6 +17,7 @@ const waves = [];
 const playbacks = new Map();
 let nextPlayback = 1;
 let isHidden = false;
+let isIntroNext = true;
 
 /** Browsers start sound only after a click, a tap or a key. */
 export function unlock() {
@@ -34,11 +39,12 @@ function decode(wave) {
 
 export function load(file, seconds) {
 	const wave = { file, seconds, buffer: null, decoding: null };
-	if (seconds <= LONG) decode(wave);
+	// the first long one is the music of the intro screen, in both games
+	if (seconds <= LONG || !waves.some(other => other.seconds > LONG)) decode(wave);
 	return waves.push(wave) - 1;
 }
 
-/** Settles when all short waves are ready. */
+/** Settles when all short waves and the music of the intro screen are ready. */
 export const ready = () => Promise.all(waves.map(wave => wave.decoding));
 
 export function play(id, isLooped, hasReverb, volume, speed, pan) {
@@ -52,7 +58,14 @@ export function play(id, isLooped, hasReverb, volume, speed, pan) {
 	if (hasReverb && send) panner.connect(send);
 	const playback = { wave, gain, panner, source: null, isLooped, speed, isPaused: false, offset: 0, since: 0 };
 	playbacks.set(number, playback);
+	const isIntro = isIntroNext && wave.seconds > LONG;
 	gain.gain.value = volume;
+	if (isIntro) {
+		isIntroNext = false;
+		playback.offset = INTRO_SILENCE;
+		gain.gain.setValueAtTime(0, context.currentTime);
+		gain.gain.linearRampToValueAtTime(volume, context.currentTime + INTRO_FADE);
+	}
 	panner.pan.value = pan;
 	if (wave.buffer) start(number, playback);
 	else decode(wave).then(() => { if (playbacks.has(number)) start(number, playback); });
