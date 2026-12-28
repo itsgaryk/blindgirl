@@ -4,8 +4,11 @@
 /** Longer waves are decoded when they are first played, to save memory. */
 const LONG = 8;
 
-/** The first music of a page is that of the intro screen. Its recording is close to silent for this many seconds, which are left out. */
-const INTRO_SILENCE = 1.5;
+/**
+ * The first music of a page is that of the intro screen. Its recording has six seconds of wind before the song. So
+ * many seconds are left out, so that the song begins a second after the screen appears.
+ */
+const INTRO_START = 5.07;
 const INTRO_FADE = .3;
 
 const context = new AudioContext({ latencyHint: 'interactive' });
@@ -62,7 +65,7 @@ export function play(id, isLooped, hasReverb, volume, speed, pan) {
 	gain.gain.value = volume;
 	if (isIntro) {
 		isIntroNext = false;
-		playback.offset = INTRO_SILENCE;
+		playback.offset = INTRO_START;
 		gain.gain.setValueAtTime(0, context.currentTime);
 		gain.gain.linearRampToValueAtTime(volume, context.currentTime + INTRO_FADE);
 	}
